@@ -1,0 +1,31 @@
+# P2 Feedback Taxonomy — Event types and scoring weights
+# This file defines the behavioral event vocabulary and scoring constants.
+
+event_taxonomy:
+  allowed_events:
+    - recommendation_delivered
+    - recommendation_clicked
+    - feedback_submitted
+
+  event_descriptions:
+    recommendation_delivered: "System returned a recommendation to the user"
+    recommendation_clicked: "User tapped the primary action button"
+    feedback_submitted: "User provided outcome feedback"
+
+scoring_weights:
+  emotion_match: 0.30
+  scenario_fit: 0.25
+  history_boost: 0.00   # starts at 0, ramps up with feedback data
+  novelty: 0.10
+  context_relevance: 0.15
+  diversity: 0.20
+
+learning_thresholds:
+  min_data_points: 10        # minimum feedbacks before history_boost > 0
+  history_boost_max: 0.10    # maximum history_boost contribution
+  ramp_start: 50             # feedbacks before any history influence
+  ramp_full: 200             # feedbacks before full history influence
+
+success_definition:
+  went_out: true
+  satisfaction_min: 4

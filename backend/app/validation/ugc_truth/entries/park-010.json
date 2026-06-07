@@ -1,0 +1,19 @@
+{
+  "poi_id": "park-010",
+  "poi_name": "东湖公园",
+  "poi_category": "park",
+  "reviews": [
+    "很大可以走很久",
+    "湖边发呆很好",
+    "周末有花展",
+    "散步路线多"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.65,
+    "crowd_score": 0.45,
+    "wait_risk": 0.1,
+    "solo_friendly": 0.75,
+    "date_friendly": 0.55,
+    "recovery_value": 0.7
+  }
+}

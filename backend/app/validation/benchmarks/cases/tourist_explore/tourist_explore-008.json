@@ -1,0 +1,18 @@
+{
+  "id": "TOURIST_EXPLORE-008",
+  "scene_type": "tourist_explore",
+  "user_input": "想看看深圳的科技感，华强北之类的",
+  "emotion_tag": "tech_savvy",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 200,
+    "duration_minutes": 180
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "market",
+      "landmark"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "poi_id": "cafe-006",
+  "poi_name": "猫咪咖啡馆",
+  "poi_category": "cafe",
+  "reviews": [
+    "猫咪很治愈",
+    "适合一个人来撸猫",
+    "有点吵因为猫会跑来跑去",
+    "周末人很多要预约"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.35,
+    "crowd_score": 0.6,
+    "wait_risk": 0.5,
+    "solo_friendly": 0.8,
+    "date_friendly": 0.55,
+    "recovery_value": 0.7
+  }
+}

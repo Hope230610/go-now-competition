@@ -1,0 +1,19 @@
+{
+  "id": "RAINY_DAY-010",
+  "scene_type": "rainy_day",
+  "user_input": "下雨天想找室内的运动场所",
+  "emotion_tag": "active",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 150,
+    "duration_minutes": 120,
+    "weather": "rainy"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "gym",
+      "indoor_sports"
+    ],
+    "min_emotion_fit_score": 0.4
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "TOURIST_EXPLORE-013",
+  "scene_type": "tourist_explore",
+  "user_input": "想找深圳最有文艺气息的地方",
+  "emotion_tag": "literary",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 100,
+    "duration_minutes": 180
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "bookstore",
+      "cafe",
+      "museum"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

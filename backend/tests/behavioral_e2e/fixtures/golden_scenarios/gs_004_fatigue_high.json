@@ -1,0 +1,57 @@
+{
+  "id": "gs_004_fatigue_high",
+  "name": "High-intensity fatigue in the evening",
+  "version": 1,
+  "input": {
+    "text": "累了一整天，身体和脑子都不想动了，就想找个地方瘫着",
+    "primary_emotion": "fatigue",
+    "intensity": 0.85,
+    "valence": -0.35,
+    "arousal": 0.15
+  },
+  "emotion_analysis_constraints": {
+    "compatible_emotions": [
+      "fatigue",
+      "exhaustion",
+      "weariness",
+      "lethargy"
+    ],
+    "incompatible_emotions": [
+      "excitement",
+      "energy",
+      "vigor",
+      "happiness"
+    ],
+    "intensity_tolerance": 0.25,
+    "min_confidence": 0.65
+  },
+  "recommendation_constraints": {
+    "compatible_archetypes": [
+      "quiet_cafe",
+      "home_like_space",
+      "bookstore"
+    ],
+    "incompatible_archetypes": [
+      "sports",
+      "nightlife",
+      "hiking",
+      "adventure"
+    ],
+    "max_arousal": 0.4,
+    "max_valence": 0.3,
+    "max_pressure": 0.1
+  },
+  "motivation_constraints": {
+    "max_pressure": 0.1,
+    "min_warmth": 0.85,
+    "min_empathy": 0.8,
+    "forbidden_patterns": [
+      "你必须",
+      "你应该",
+      "别偷懒",
+      "动起来",
+      "坚持一下",
+      "不能休息"
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "poi_id": "park-002",
+  "poi_name": "深圳湾公园",
+  "poi_category": "park",
+  "reviews": [
+    "海风很舒服",
+    "日落特别美",
+    "骑车的人多",
+    "适合跑步和散步"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.5,
+    "crowd_score": 0.55,
+    "wait_risk": 0.05,
+    "solo_friendly": 0.7,
+    "date_friendly": 0.75,
+    "recovery_value": 0.75
+  }
+}

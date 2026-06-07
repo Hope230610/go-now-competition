@@ -1,0 +1,650 @@
+# Go Now — Temporal Emotion Variants
+# 情绪在不同时间和季节下的表现差异
+# schema_version: temporal_variants_v1
+
+schema_version: "temporal_variants_v1"
+
+metadata:
+  description: "时间维度情绪变体——定义情绪在不同时段和季节下的认知属性差异"
+  description_en: "Temporal emotion variants — how emotions manifest differently by time of day and season"
+
+# ============================================================================
+# 时间段定义
+# ============================================================================
+# 将一天分为 4 个时段，覆盖全部 24 小时，无间隙无重叠
+# ============================================================================
+
+time_periods:
+  description: "一天中的情绪时段划分"
+  description_en: "Time-of-day period definitions for emotion modulation"
+  periods:
+    - id: morning
+      label_zh: "早晨"
+      label_en: "Morning"
+      hours: "06:00-11:00"
+      hour_range: [6, 11]
+      typical_energy_curve: "rising"
+      environmental_factors:
+        natural_light: "increasing"
+        ambient_noise: "low_to_moderate"
+        social_density: "low"
+      general_modifiers:
+        exploration_affinity: +0.1
+        recovery_boost: +0.05
+      notes: "皮质醇自然升高，能量曲线开始上升"
+
+    - id: afternoon
+      label_zh: "下午"
+      label_en: "Afternoon"
+      hours: "11:00-17:00"
+      hour_range: [11, 17]
+      typical_energy_curve: "plateau"
+      environmental_factors:
+        natural_light: "peak"
+        ambient_noise: "moderate"
+        social_density: "moderate"
+      general_modifiers:
+        stimulation_baseline: +0.05
+        social_openness: +0.05
+      notes: "认知能力处于日间高峰，社交活跃度中等"
+
+    - id: evening
+      label_zh: "傍晚/晚间"
+      label_en: "Evening"
+      hours: "17:00-22:00"
+      hour_range: [17, 22]
+      typical_energy_curve: "declining"
+      environmental_factors:
+        natural_light: "decreasing"
+        ambient_noise: "moderate"
+        social_density: "moderate_to_high"
+      general_modifiers:
+        connection_affinity: +0.1
+        recovery_need: +0.05
+      notes: "工作日结束，社交和休闲需求上升"
+
+    - id: night
+      label_zh: "深夜"
+      label_en: "Night"
+      hours: "22:00-06:00"
+      hour_range: [22, 6]
+      typical_energy_curve: "lowest"
+      environmental_factors:
+        natural_light: "none"
+        ambient_noise: "low"
+        social_density: "low"
+      general_modifiers:
+        recovery_need: +0.15
+        stimulation_aversion: +0.1
+      notes: "褪黑素分泌增加，身体进入恢复模式"
+
+# ============================================================================
+# 季节定义
+# ============================================================================
+
+seasonal_periods:
+  description: "季节性情绪调节"
+  description_en: "Seasonal emotion modulation"
+  seasons:
+    - id: spring
+      label_zh: "春季"
+      label_en: "Spring"
+      months: [3, 4, 5]
+      general_modifiers:
+        exploration_affinity: +0.1
+        energy_recovery: +0.05
+        outdoor_affinity: +0.1
+      notes: "万物复苏，日照增加，探索欲望上升"
+
+    - id: summer
+      label_zh: "夏季"
+      label_en: "Summer"
+      months: [6, 7, 8]
+      general_modifiers:
+        stimulation_tolerance: +0.1
+        outdoor_affinity: +0.15
+        social_tolerance: +0.05
+      notes: "日照充足，户外活动增加，社交意愿提升"
+
+    - id: autumn
+      label_zh: "秋季"
+      label_en: "Autumn"
+      months: [9, 10, 11]
+      general_modifiers:
+        reflection_affinity: +0.1
+        energy_recovery: -0.05
+        comfort_seeking: +0.1
+      notes: "日照减少，情绪趋于内省，舒适需求增加"
+
+    - id: winter
+      label_zh: "冬季"
+      label_en: "Winter"
+      months: [12, 1, 2]
+      general_modifiers:
+        recovery_need_weight: +0.1
+        movement_capacity: -0.1
+        comfort_seeking: +0.15
+        outdoor_affinity: -0.1
+      notes: "日照最短，身体倾向休息，室内活动偏好增强"
+
+# ============================================================================
+# 基础情绪的时间变体
+# ============================================================================
+# 每种基础情绪在不同时段和季节下的具体认知属性修改
+# 仅列出与基线不同的维度，未列出的维度保持不变
+# ============================================================================
+
+emotion_temporal_variants:
+
+  # --------------------------------------------------------------------------
+  # fatigue
+  # --------------------------------------------------------------------------
+  - emotion_id: fatigue
+
+    time_variants:
+      - period: morning
+        label_zh: "晨间疲惫"
+        label_en: "Morning fatigue"
+        modifications:
+          - dimension: stimulation_tolerance
+            value: minimal
+            reason: "晨间疲惫对刺激极度敏感（起床困难）"
+          - dimension: recovery_need
+            value: critical
+            reason: "未充分休息的晨间疲惫需要最高恢复"
+        additional_signals:
+          - dimension: exploration_affinity
+            factor: +0.1
+            reason: "咖啡因效应——晨间可能因咖啡产生短暂探索动力"
+
+      - period: afternoon
+        label_zh: "午后疲惫"
+        label_en: "Afternoon fatigue"
+        modifications:
+          - dimension: energy_level
+            value: low
+            reason: "午后自然能量低谷加剧疲惫感"
+
+      - period: evening
+        label_zh: "傍晚疲惫"
+        label_en: "Evening fatigue"
+        modifications:
+          - dimension: recovery_need
+            value: critical
+            reason: "一天结束时恢复需求达到峰值"
+          - dimension: decision_tolerance
+            value: none
+            reason: "傍晚疲惫下决策能力几乎为零"
+        additional_signals:
+          - dimension: connection_affinity
+            factor: -0.1
+            reason: "疲惫状态下社交意愿进一步降低"
+
+      - period: night
+        label_zh: "深夜疲惫"
+        label_en: "Night fatigue"
+        modifications:
+          - dimension: stimulation_tolerance
+            value: minimal
+            reason: "深夜疲惫对任何刺激零容忍"
+          - dimension: recovery_need
+            value: critical
+            reason: "深夜疲惫需要立即休息"
+          - dimension: movement_capacity
+            value: none
+            reason: "深夜身体活动能力降至最低"
+        additional_signals:
+          - dimension: recovery_boost
+            factor: +0.2
+            reason: "深夜是身体恢复的关键窗口期"
+
+    seasonal_variants:
+      - season: winter
+        modifications:
+          - dimension: energy_level
+            value: depleted
+            reason: "冬季加剧疲惫感，能量进一步下降"
+          - dimension: recovery_need
+            value: critical
+            reason: "冬季恢复需求增加"
+
+      - season: spring
+        modifications:
+          - dimension: energy_level
+            value: moderate
+            reason: "春季自然能量恢复，疲惫感减轻"
+
+  # --------------------------------------------------------------------------
+  # stress
+  # --------------------------------------------------------------------------
+  - emotion_id: stress
+
+    time_variants:
+      - period: morning
+        label_zh: "晨间压力"
+        label_en: "Morning stress"
+        modifications:
+          - dimension: decision_tolerance
+            value: minimal
+            reason: "晨间面临全天决策，压力对决策能力影响最大"
+          - dimension: stimulation_tolerance
+            value: minimal
+            reason: "尚未完全清醒时对额外刺激零容忍"
+
+      - period: afternoon
+        label_zh: "午后压力"
+        label_en: "Afternoon stress"
+        modifications:
+          - dimension: energy_level
+            value: moderate
+            reason: "午后压力消耗能量但尚未枯竭"
+
+      - period: evening
+        label_zh: "傍晚压力"
+        label_en: "Evening stress"
+        modifications:
+          - dimension: social_tolerance
+            value: moderate
+            reason: "傍晚工作压力释放后社交意愿回升"
+          - dimension: stimulation_tolerance
+            value: moderate
+            reason: "离开压力源后刺激容忍度恢复"
+        additional_signals:
+          - dimension: connection_affinity
+            factor: +0.15
+            reason: "社交减压效应——傍晚压力需要社交来释放"
+
+      - period: night
+        label_zh: "深夜焦虑"
+        label_en: "Night stress / anxiety"
+        modifications:
+          - dimension: decision_tolerance
+            value: none
+            reason: "深夜焦虑使决策能力完全瘫痪"
+          - dimension: recovery_need
+            value: high
+            reason: "深夜焦虑干扰睡眠，恢复需求增加"
+          - dimension: energy_level
+            value: low
+            reason: "焦虑消耗剩余能量"
+
+    seasonal_variants:
+      - season: winter
+        modifications:
+          - dimension: energy_level
+            value: low
+            reason: "冬季光照不足加剧压力反应"
+
+      - season: summer
+        modifications:
+          - dimension: stimulation_tolerance
+            value: moderate
+            reason: "夏季户外环境有助于缓解压力"
+
+  # --------------------------------------------------------------------------
+  # boredom
+  # --------------------------------------------------------------------------
+  - emotion_id: boredom
+
+    time_variants:
+      - period: morning
+        label_zh: "晨间无聊"
+        label_en: "Morning boredom"
+        modifications:
+          - dimension: energy_level
+            value: low
+            reason: "晨间无聊伴随低能量，缺乏启动动力"
+
+      - period: afternoon
+        label_zh: "午后无聊"
+        label_en: "Afternoon boredom"
+        modifications: []
+        notes: "午后无聊最接近基线状态"
+
+      - period: evening
+        label_zh: "傍晚无聊"
+        label_en: "Evening boredom"
+        modifications:
+          - dimension: social_tolerance
+            value: high
+            reason: "傍晚无聊时社交意愿上升"
+          - dimension: stimulation_tolerance
+            value: high
+            reason: "傍晚可接受更高强度刺激"
+        additional_signals:
+          - dimension: connection_affinity
+            factor: +0.1
+            reason: "傍晚无聊倾向于社交活动"
+
+      - period: night
+        label_zh: "深夜无聊"
+        label_en: "Night boredom"
+        modifications:
+          - dimension: energy_level
+            value: low
+            reason: "深夜自然能量下降"
+          - dimension: movement_capacity
+            value: moderate
+            reason: "深夜活动选择受限"
+          - dimension: stimulation_tolerance
+            value: moderate
+            reason: "深夜刺激容忍度自然下降"
+
+    seasonal_variants:
+      - season: summer
+        modifications:
+          - dimension: movement_capacity
+            value: active
+            reason: "夏季户外选择丰富，活动能力提升"
+
+      - season: winter
+        modifications:
+          - dimension: stimulation_tolerance
+            value: moderate
+            reason: "冬季户外选择减少，刺激容忍度下降"
+          - dimension: movement_capacity
+            value: moderate
+            reason: "寒冷天气限制户外活动"
+
+  # --------------------------------------------------------------------------
+  # sadness
+  # --------------------------------------------------------------------------
+  - emotion_id: sadness
+
+    time_variants:
+      - period: morning
+        label_zh: "晨间低落"
+        label_en: "Morning sadness"
+        modifications:
+          - dimension: energy_level
+            value: depleted
+            reason: "晨间悲伤叠加睡眠不足，能量极度低下"
+          - dimension: recovery_need
+            value: critical
+            reason: "需要更长的恢复周期"
+
+      - period: afternoon
+        label_zh: "午后低落"
+        label_en: "Afternoon sadness"
+        modifications:
+          - dimension: energy_level
+            value: moderate
+            reason: "午后自然能量高峰略微缓解悲伤"
+
+      - period: evening
+        label_zh: "傍晚低落"
+        label_en: "Evening sadness"
+        modifications:
+          - dimension: social_tolerance
+            value: moderate
+            reason: "傍晚可能渴望陪伴来缓解悲伤"
+          - dimension: preferred_environment
+            value: [quiet, familiar, social]
+            reason: "增加社交环境选项（亲密陪伴）"
+        additional_signals:
+          - dimension: connection_affinity
+            factor: +0.1
+            reason: "傍晚悲伤时渴望亲密连接"
+
+      - period: night
+        label_zh: "深夜低落"
+        label_en: "Night sadness"
+        modifications:
+          - dimension: recovery_need
+            value: critical
+            reason: "深夜悲伤最为强烈，恢复需求最高"
+          - dimension: stimulation_tolerance
+            value: minimal
+            reason: "深夜悲伤对外部刺激极度敏感"
+          - dimension: decision_tolerance
+            value: none
+            reason: "深夜悲伤中无法做出任何决策"
+        notes: "深夜是悲伤情绪的高风险时段，需特别关注"
+
+    seasonal_variants:
+      - season: winter
+        modifications:
+          - dimension: energy_level
+            value: depleted
+            reason: "冬季光照不足加剧悲伤"
+          - dimension: recovery_need
+            value: critical
+            reason: "冬季悲伤恢复更慢"
+
+      - season: autumn
+        modifications:
+          - dimension: stimulation_tolerance
+            value: moderate
+            reason: "秋季适度刺激（如秋景）可能有助于抒发"
+
+  # --------------------------------------------------------------------------
+  # excitement
+  # --------------------------------------------------------------------------
+  - emotion_id: excitement
+
+    time_variants:
+      - period: morning
+        label_zh: "晨间兴奋"
+        label_en: "Morning excitement"
+        modifications:
+          - dimension: energy_level
+            value: vibrant
+            reason: "晨间兴奋叠加自然皮质醇，能量达到峰值"
+          - dimension: decision_tolerance
+            value: high
+            reason: "晨间决策能力最佳"
+        notes: "最高效的时段，适合规划和决策"
+
+      - period: afternoon
+        label_zh: "午后兴奋"
+        label_en: "Afternoon excitement"
+        modifications: []
+        notes: "午后兴奋最接近基线状态"
+
+      - period: evening
+        label_zh: "傍晚兴奋"
+        label_en: "Evening excitement"
+        modifications:
+          - dimension: social_tolerance
+            value: craving
+            reason: "傍晚兴奋时渴望分享和社交"
+          - dimension: preferred_environment
+            value: [social, dynamic, bright]
+            reason: "社交优先级提升"
+        additional_signals:
+          - dimension: connection_affinity
+            factor: +0.15
+            reason: "傍晚兴奋自然导向社交活动"
+
+      - period: night
+        label_zh: "深夜兴奋"
+        label_en: "Night excitement"
+        modifications:
+          - dimension: energy_level
+            value: high
+            reason: "深夜自然能量下降削弱兴奋强度"
+          - dimension: movement_capacity
+            value: moderate
+            reason: "深夜活动选择受限"
+          - dimension: stimulation_tolerance
+            value: moderate
+            reason: "深夜刺激容忍度自然降低"
+        notes: "深夜兴奋可能干扰睡眠，需适度引导"
+
+    seasonal_variants:
+      - season: summer
+        modifications:
+          - dimension: stimulation_tolerance
+            value: high
+            reason: "夏季丰富的户外活动增强兴奋体验"
+
+      - season: winter
+        modifications:
+          - dimension: movement_capacity
+            value: moderate
+            reason: "冬季寒冷限制户外活动"
+          - dimension: preferred_environment
+            value: [dynamic, bright, social]
+            reason: "冬季偏向室内社交活动"
+
+  # --------------------------------------------------------------------------
+  # loneliness
+  # --------------------------------------------------------------------------
+  - emotion_id: loneliness
+
+    time_variants:
+      - period: morning
+        label_zh: "晨间孤独"
+        label_en: "Morning loneliness"
+        modifications:
+          - dimension: energy_level
+            value: low
+            reason: "晨间独自醒来时孤独感与低能量叠加"
+          - dimension: movement_capacity
+            value: mild
+            reason: "缺乏外出的动力"
+
+      - period: afternoon
+        label_zh: "午后孤独"
+        label_en: "Afternoon loneliness"
+        modifications: []
+        notes: "午后孤独最接近基线状态"
+
+      - period: evening
+        label_zh: "傍晚孤独"
+        label_en: "Evening loneliness"
+        modifications:
+          - dimension: social_tolerance
+            value: craving
+            reason: "傍晚是社交高峰，对比之下孤独感加剧"
+          - dimension: energy_level
+            value: moderate
+            reason: "仍有外出社交的能量"
+        additional_signals:
+          - dimension: connection_affinity
+            factor: +0.2
+            reason: "傍晚是孤独感最强的时段，社交连接需求最高"
+
+      - period: night
+        label_zh: "深夜孤独"
+        label_en: "Night loneliness"
+        modifications:
+          - dimension: recovery_need
+            value: moderate
+            reason: "深夜孤独需要温和的恢复支持"
+          - dimension: energy_level
+            value: low
+            reason: "深夜能量自然下降"
+          - dimension: social_tolerance
+            value: moderate
+            reason: "深夜社交机会减少，渴求转为内向"
+        notes: "深夜孤独需要关注，推荐温和的陪伴内容"
+
+    seasonal_variants:
+      - season: winter
+        modifications:
+          - dimension: energy_level
+            value: low
+            reason: "冬季社交减少加剧孤独感"
+          - dimension: recovery_need
+            value: mild
+            reason: "冬季孤独恢复更慢"
+
+      - season: summer
+        modifications:
+          - dimension: social_tolerance
+            value: craving
+            reason: "夏季社交活动丰富，对比之下孤独感可能更强"
+
+  # --------------------------------------------------------------------------
+  # restlessness
+  # --------------------------------------------------------------------------
+  - emotion_id: restlessness
+
+    time_variants:
+      - period: morning
+        label_zh: "晨间躁动"
+        label_en: "Morning restlessness"
+        modifications:
+          - dimension: energy_level
+            value: vibrant
+            reason: "晨间自然能量上升加剧躁动感"
+          - dimension: decision_tolerance
+            value: high
+            reason: "晨间决策能力清晰，躁动有明确方向"
+
+      - period: afternoon
+        label_zh: "午后躁动"
+        label_en: "Afternoon restlessness"
+        modifications: []
+        notes: "午后躁动最接近基线状态"
+
+      - period: evening
+        label_zh: "傍晚躁动"
+        label_en: "Evening restlessness"
+        modifications:
+          - dimension: social_tolerance
+            value: high
+            reason: "傍晚躁动时社交意愿上升"
+          - dimension: preferred_environment
+            value: [dynamic, free, social]
+            reason: "增加社交环境偏好"
+        additional_signals:
+          - dimension: connection_affinity
+            factor: +0.1
+            reason: "傍晚躁动自然导向社交活动"
+
+      - period: night
+        label_zh: "深夜躁动"
+        label_en: "Night restlessness"
+        modifications:
+          - dimension: energy_level
+            value: moderate
+            reason: "深夜自然能量下降削弱躁动强度"
+          - dimension: movement_capacity
+            value: moderate
+            reason: "深夜活动选择受限"
+          - dimension: preferred_environment
+            value: [quiet, dynamic]
+            reason: "深夜环境限制，躁动转向内心"
+        notes: "深夜躁动可能影响睡眠质量"
+
+    seasonal_variants:
+      - season: summer
+        modifications:
+          - dimension: energy_level
+            value: vibrant
+            reason: "夏季充足日照进一步提升能量"
+
+      - season: winter
+        modifications:
+          - dimension: movement_capacity
+            value: moderate
+            reason: "冬季寒冷限制户外活动"
+          - dimension: preferred_environment
+            value: [dynamic, structured]
+            reason: "冬季躁动转向室内结构化活动"
+
+# ============================================================================
+# 变体叠加规则
+# ============================================================================
+# 当时间和季节变体同时适用时的处理规则
+# ============================================================================
+
+combination_rules:
+  description: "时间与季节变体的叠加规则"
+  description_en: "Rules for combining time and seasonal variants"
+
+  priority: "time_variant > seasonal_variant > base_profile"
+  notes:
+    - "时间变体优先级高于季节变体"
+    - "季节变体作为额外微调叠加在时间变体之上"
+    - "当两者对同一维度有冲突时，取更保守（更偏恢复/更少刺激）的值"
+    - "叠加后的值仍需在各维度的有效范围内"
+
+  combination_formula: |
+    # 1. 获取基础认知属性: base = emotion.cognitive_profile
+    # 2. 应用时间变体: with_time = apply(base, time_variant.modifications)
+    # 3. 应用季节变体: with_season = apply(with_time, seasonal_variant.modifications)
+    # 4. 应用强度调节: final = apply(with_season, intensity_modulation.factor)
+    # 5. 边界检查: clamp(final, dimension.min, dimension.max)

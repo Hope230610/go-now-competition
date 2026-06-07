@@ -1,0 +1,19 @@
+{
+  "id": "DATE_NIGHT-018",
+  "scene_type": "date_night",
+  "user_input": "和对象都想运动一下，找点户外活动",
+  "emotion_tag": "energetic",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 200,
+    "duration_minutes": 180,
+    "companions": "couple",
+    "walking_preference": "active"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

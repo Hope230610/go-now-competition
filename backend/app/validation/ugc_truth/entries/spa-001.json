@@ -1,0 +1,19 @@
+{
+  "poi_id": "spa-001",
+  "poi_name": "悦SPA",
+  "poi_category": "spa",
+  "reviews": [
+    "做完按摩全身放松",
+    "环境很高级",
+    "技师手法好",
+    "价格偏贵但值得"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.9,
+    "crowd_score": 0.2,
+    "wait_risk": 0.3,
+    "solo_friendly": 0.8,
+    "date_friendly": 0.55,
+    "recovery_value": 0.9
+  }
+}

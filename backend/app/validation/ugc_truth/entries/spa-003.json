@@ -1,0 +1,19 @@
+{
+  "poi_id": "spa-003",
+  "poi_name": "足疗店",
+  "poi_category": "spa",
+  "reviews": [
+    "性价比高",
+    "技师手法不错",
+    "环境一般",
+    "适合放松脚"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.5,
+    "crowd_score": 0.45,
+    "wait_risk": 0.35,
+    "solo_friendly": 0.7,
+    "date_friendly": 0.3,
+    "recovery_value": 0.65
+  }
+}

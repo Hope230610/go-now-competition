@@ -1,0 +1,22 @@
+{
+  "id": "POST_WORK_STRESS-010",
+  "scene_type": "post_work_stress",
+  "user_input": "和同事吵架了，现在又气又委屈",
+  "emotion_tag": "angry",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 120,
+    "duration_minutes": 90,
+    "companions": "solo"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park",
+      "cafe"
+    ],
+    "forbidden_scene_types": [
+      "bar"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "POST_WORK_STRESS-005",
+  "scene_type": "post_work_stress",
+  "user_input": "连续加班一周了，需要好好放松一下，什么都不想做",
+  "emotion_tag": "burnout",
+  "difficulty": "hard",
+  "constraints": {
+    "budget_yuan": 100,
+    "duration_minutes": 120,
+    "queue_tolerance": "none",
+    "walking_preference": "minimal"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "spa",
+      "park"
+    ],
+    "forbidden_scene_types": [
+      "bar"
+    ],
+    "min_emotion_fit_score": 0.7
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "SOLO_RELAX-002",
+  "scene_type": "solo_relax",
+  "user_input": "一个人想找个有阳光的咖啡馆待一下午",
+  "emotion_tag": "peaceful",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 60,
+    "duration_minutes": 180,
+    "companions": "solo",
+    "weather": "sunny"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "cafe"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

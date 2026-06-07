@@ -1,0 +1,668 @@
+# Go Now — Emotion Hierarchy Model
+# 三层情绪层级体系：基础情绪 → 子情绪 → 复合情绪
+# schema_version: emotion_hierarchy_v1
+
+schema_version: "emotion_hierarchy_v1"
+
+metadata:
+  description: "三层情绪层级定义，支持细粒度情绪识别与认知属性继承/覆写"
+  description_en: "Three-level emotion hierarchy with cognitive attribute inheritance and overrides"
+  total_base_emotions: 7
+  total_sub_emotions: 24
+  total_compound_seeds: 7
+  inherits_from: "primary_emotions.yaml"
+
+# ============================================================================
+# 层级说明
+# ============================================================================
+# Level 1 (base):       7 种基础情绪 — 继承自 primary_emotions.yaml
+# Level 2 (sub):        每种基础情绪下 3-4 种子情绪 — 通过 overrides 微调认知属性
+# Level 3 (compound):   复合情绪 — 两种基础情绪共现产生，由 compound_emotion_rules.yaml 管控
+# ============================================================================
+
+# ============================================================================
+# Level 2: 子情绪定义
+# ============================================================================
+# 每个子情绪继承父情绪的完整认知档案，仅覆写差异维度
+# overrides 中仅列出与父情绪不同的维度，未列出的维度自动继承父值
+# ============================================================================
+
+sub_emotions:
+
+  # --------------------------------------------------------------------------
+  # fatigue 子情绪 (父: energy=low, social=minimal, movement=mild,
+  #                  stimulation=low, recovery=high, decision=minimal,
+  #                  env=[quiet,familiar])
+  # --------------------------------------------------------------------------
+  - id: physical_fatigue
+    parent_id: fatigue
+    labels_zh: ["身体累", "体力不支", "肌肉酸痛", "筋疲力尽"]
+    labels_en: ["physical exhaustion", "bodily fatigue", "worn out"]
+    prompt_vocabulary: "身体疲惫、肌肉酸痛、体力透支"
+    overrides:
+      - dimension: movement_capacity
+        value: none
+        reason: "身体疲劳导致活动能力降至最低"
+
+  - id: mental_fatigue
+    parent_id: fatigue
+    labels_zh: ["脑子累", "精神疲惫", "脑力枯竭", "想放空"]
+    labels_en: ["mental exhaustion", "brain fog", "cognitive fatigue"]
+    prompt_vocabulary: "脑力枯竭、思维迟缓、需要精神休息"
+    overrides:
+      - dimension: energy_level
+        value: depleted
+        reason: "精神疲劳比基础疲惫更严重，能量近乎枯竭"
+      - dimension: decision_tolerance
+        value: none
+        reason: "认知资源耗尽，无法做出任何决策"
+      - dimension: stimulation_tolerance
+        value: minimal
+        reason: "对外部刺激极度敏感，需要零干扰环境"
+
+  - id: social_fatigue
+    parent_id: fatigue
+    labels_zh: ["社交累了", "不想见人", "应酬疲惫", "人际倦怠"]
+    labels_en: ["social exhaustion", "peopled out", "social burnout"]
+    prompt_vocabulary: "社交疲惫、不想见人、需要独处空间"
+    overrides:
+      - dimension: social_tolerance
+        value: none
+        reason: "社交疲劳下完全拒绝社交互动"
+      - dimension: preferred_environment
+        value: [quiet]
+        reason: "移除 familiar，可能想逃离当前社交环境"
+
+  # --------------------------------------------------------------------------
+  # stress 子情绪 (父: energy=moderate, social=minimal, movement=moderate,
+  #                  stimulation=low, recovery=moderate, decision=low,
+  #                  env=[quiet,structured])
+  # --------------------------------------------------------------------------
+  - id: work_stress
+    parent_id: stress
+    labels_zh: ["工作压力", "加班焦虑", "KPI压力", "职场焦虑"]
+    labels_en: ["work pressure", "occupational stress", "burnout"]
+    prompt_vocabulary: "工作压力、截止日焦虑、职场倦怠"
+    overrides:
+      - dimension: stimulation_tolerance
+        value: minimal
+        reason: "工作压力下对额外刺激几乎零容忍"
+      - dimension: decision_tolerance
+        value: minimal
+        reason: "工作相关决策已耗尽决策能力"
+      - dimension: recovery_need
+        value: high
+        reason: "职业倦怠需要更深度的恢复"
+
+  - id: social_stress
+    parent_id: stress
+    labels_zh: ["社交焦虑", "人际压力", "关系紧张", "社交恐惧"]
+    labels_en: ["social anxiety", "interpersonal stress", "social tension"]
+    prompt_vocabulary: "社交焦虑、人际紧张、关系压力"
+    overrides:
+      - dimension: social_tolerance
+        value: none
+        reason: "社交压力源本身就是社交，需完全回避"
+      - dimension: movement_capacity
+        value: mild
+        reason: "社交焦虑导致行为收缩"
+      - dimension: preferred_environment
+        value: [quiet, familiar]
+        reason: "需要安全熟悉的环境来缓解社交压力"
+
+  - id: existential_stress
+    parent_id: stress
+    labels_zh: ["迷茫", "人生焦虑", "存在性焦虑", "不知所措"]
+    labels_en: ["existential anxiety", "life crisis", "feeling lost"]
+    prompt_vocabulary: "人生迷茫、存在性焦虑、方向感缺失"
+    overrides:
+      - dimension: decision_tolerance
+        value: none
+        reason: "存在性焦虑下无法做出任何有意义的决策"
+      - dimension: recovery_need
+        value: high
+        reason: "深层焦虑需要更长的恢复周期"
+      - dimension: energy_level
+        value: low
+        reason: "精神内耗严重，能量持续流失"
+
+  # --------------------------------------------------------------------------
+  # boredom 子情绪 (父: energy=moderate, social=moderate, movement=active,
+  #                    stimulation=high, recovery=none, decision=high,
+  #                    env=[dynamic,bright])
+  # --------------------------------------------------------------------------
+  - id: passive_boredom
+    parent_id: boredom
+    labels_zh: ["发呆", "无所事事", "提不起劲", "混日子"]
+    labels_en: ["apathy", "listlessness", "passive boredom", "ennui"]
+    prompt_vocabulary: "无所事事、提不起劲、被动消磨时间"
+    overrides:
+      - dimension: energy_level
+        value: low
+        reason: "被动无聊伴随能量低下"
+      - dimension: movement_capacity
+        value: moderate
+        reason: "缺乏主动行动的动力"
+      - dimension: decision_tolerance
+        value: moderate
+        reason: "被动无聊时决策意愿下降"
+      - dimension: preferred_environment
+        value: [familiar, bright]
+        reason: "更倾向熟悉环境中的被动消遣"
+
+  - id: active_boredom
+    parent_id: boredom
+    labels_zh: ["想找事做", "闲不住", "想折腾", "精力过剩"]
+    labels_en: ["restless boredom", "seeking stimulation", "fidgety"]
+    prompt_vocabulary: "想找事做、闲不住、渴望行动和新鲜感"
+    overrides:
+      - dimension: movement_capacity
+        value: active
+        reason: "主动型无聊驱使高强度活动"
+      - dimension: energy_level
+        value: high
+        reason: "精力过剩驱动的无聊状态"
+      - dimension: stimulation_tolerance
+        value: high
+        reason: "渴望更高强度的刺激体验"
+
+  - id: creative_boredom
+    parent_id: boredom
+    labels_zh: ["灵感枯竭", "创作瓶颈", "想找灵感", "创意饥渴"]
+    labels_en: ["creative block", "inspiration seeking", "artistic restlessness"]
+    prompt_vocabulary: "灵感枯竭、创作瓶颈、寻找创意灵感"
+    overrides:
+      - dimension: preferred_environment
+        value: [dynamic, free]
+        reason: "需要自由开放的环境激发灵感"
+      - dimension: stimulation_tolerance
+        value: high
+        reason: "对感官刺激保持高度开放以寻找灵感"
+      - dimension: decision_tolerance
+        value: high
+        reason: "创意探索需要快速决策和尝试"
+
+  # --------------------------------------------------------------------------
+  # sadness 子情绪 (父: energy=low, social=minimal, movement=mild,
+  #                    stimulation=low, recovery=high, decision=minimal,
+  #                    env=[quiet,familiar])
+  # --------------------------------------------------------------------------
+  - id: melancholy
+    parent_id: sadness
+    labels_zh: ["惆怅", "淡淡的忧伤", "感伤", "怀旧"]
+    labels_en: ["melancholy", "wistfulness", "bittersweet feeling"]
+    prompt_vocabulary: "淡淡忧伤、惆怅怀旧、带有一丝美感的伤感"
+    overrides:
+      - dimension: recovery_need
+        value: moderate
+        reason: "忧伤是一种温和的悲伤，恢复需求较低"
+      - dimension: energy_level
+        value: moderate
+        reason: "忧伤不完全消耗能量，保留部分行动力"
+      - dimension: stimulation_tolerance
+        value: moderate
+        reason: "适度刺激（如音乐、风景）反而有助于抒发"
+
+  - id: grief
+    parent_id: sadness
+    labels_zh: ["悲痛", "丧失感", "心碎", "哀伤"]
+    labels_en: ["grief", "heartbreak", "bereavement", "profound loss"]
+    prompt_vocabulary: "深度悲痛、丧失感、心碎、需要哀悼空间"
+    overrides:
+      - dimension: recovery_need
+        value: critical
+        reason: "悲痛需要最高级别的恢复支持"
+      - dimension: energy_level
+        value: depleted
+        reason: "深度悲伤耗尽几乎所有能量"
+      - dimension: movement_capacity
+        value: none
+        reason: "悲痛中身体活动能力极度受限"
+      - dimension: decision_tolerance
+        value: none
+        reason: "悲痛中完全无法做出决策"
+
+  - id: disappointment
+    parent_id: sadness
+    labels_zh: ["失望", "落空", "期望落差", "不如意"]
+    labels_en: ["disappointment", "letdown", "unmet expectations"]
+    prompt_vocabulary: "失望、期望落空、现实与期待的落差"
+    overrides:
+      - dimension: decision_tolerance
+        value: low
+        reason: "失望情绪下仍保有部分反思和决策能力"
+      - dimension: energy_level
+        value: moderate
+        reason: "失望不完全消耗能量，仍有行动余力"
+      - dimension: recovery_need
+        value: moderate
+        reason: "失望的恢复需求低于深度悲伤"
+
+  - id: homesickness
+    parent_id: sadness
+    labels_zh: ["想家", "乡愁", "思念", "归属感缺失"]
+    labels_en: ["homesickness", "nostalgia", "longing for home"]
+    prompt_vocabulary: "想家、乡愁、渴望归属感和熟悉环境"
+    overrides:
+      - dimension: preferred_environment
+        value: [familiar]
+        reason: "极度渴望熟悉环境，移除安静要求"
+      - dimension: social_tolerance
+        value: moderate
+        reason: "思乡时可能渴望与同乡或亲近的人交流"
+      - dimension: decision_tolerance
+        value: low
+        reason: "思乡时仍有回家或联络亲友的决策动力"
+
+  # --------------------------------------------------------------------------
+  # excitement 子情绪 (父: energy=vibrant, social=high, movement=active,
+  #                      stimulation=high, recovery=none, decision=high,
+  #                      env=[dynamic,bright,social])
+  # --------------------------------------------------------------------------
+  - id: anticipation
+    parent_id: excitement
+    labels_zh: ["期待", "盼望", "憧憬", "跃跃欲试"]
+    labels_en: ["anticipation", "eagerness", "looking forward to"]
+    prompt_vocabulary: "满怀期待、跃跃欲试、对即将到来的事充满憧憬"
+    overrides:
+      - dimension: decision_tolerance
+        value: high
+        reason: "期待状态中决策意愿强烈但偏向计划导向"
+      - dimension: stimulation_tolerance
+        value: moderate
+        reason: "期待时更专注目标而非寻求额外刺激"
+      - dimension: preferred_environment
+        value: [dynamic, structured]
+        reason: "期待时偏好有组织的动态环境"
+
+  - id: thrill
+    parent_id: excitement
+    labels_zh: ["刺激感", "肾上腺素", "惊险快感", "心跳加速"]
+    labels_en: ["thrill", "adrenaline rush", "exhilaration"]
+    prompt_vocabulary: "刺激快感、肾上腺素飙升、追求惊险体验"
+    overrides:
+      - dimension: energy_level
+        value: vibrant
+        reason: "肾上腺素驱动的能量峰值"
+      - dimension: movement_capacity
+        value: active
+        reason: "追求高强度身体活动"
+      - dimension: stimulation_tolerance
+        value: high
+        reason: "对高强度刺激的强烈渴求"
+      - dimension: preferred_environment
+        value: [dynamic, free]
+        reason: "偏好自由不受限的高刺激环境"
+
+  - id: joy
+    parent_id: excitement
+    labels_zh: ["喜悦", "开心", "幸福感", "满足感"]
+    labels_en: ["joy", "happiness", "bliss", "contentment"]
+    prompt_vocabulary: "纯粹的喜悦、幸福感、满足而温暖"
+    overrides:
+      - dimension: social_tolerance
+        value: craving
+        reason: "喜悦时渴望分享和连接"
+      - dimension: stimulation_tolerance
+        value: moderate
+        reason: "满足感降低对外部刺激的渴求"
+      - dimension: preferred_environment
+        value: [social, bright, familiar]
+        reason: "喜悦时偏好温暖社交环境"
+
+  # --------------------------------------------------------------------------
+  # loneliness 子情绪 (父: energy=moderate, social=craving, movement=moderate,
+  #                      stimulation=moderate, recovery=none, decision=moderate,
+  #                      env=[social,familiar])
+  # --------------------------------------------------------------------------
+  - id: social_loneliness
+    parent_id: loneliness
+    labels_zh: ["缺伴", "想找人玩", "集体归属缺失", "社交饥渴"]
+    labels_en: ["social isolation", "craving company", "missing friends"]
+    prompt_vocabulary: "缺伴、想找人一起、渴望群体归属感"
+    overrides:
+      - dimension: movement_capacity
+        value: active
+        reason: "社交饥渴驱动主动寻找社交机会"
+      - dimension: energy_level
+        value: high
+        reason: "社交动力提升整体能量水平"
+      - dimension: decision_tolerance
+        value: high
+        reason: "明确的社交需求降低决策困难"
+
+  - id: emotional_loneliness
+    parent_id: loneliness
+    labels_zh: ["情感空虚", "缺少理解", "无人懂我", "深层孤独"]
+    labels_en: ["emotional void", "feeling misunderstood", "deep loneliness"]
+    prompt_vocabulary: "情感空虚、缺少理解、内心深层的孤独感"
+    overrides:
+      - dimension: social_tolerance
+        value: moderate
+        reason: "需要的是深度理解而非泛泛社交"
+      - dimension: energy_level
+        value: low
+        reason: "深层孤独消耗精神能量"
+      - dimension: recovery_need
+        value: moderate
+        reason: "情感空虚需要温和的恢复支持"
+      - dimension: preferred_environment
+        value: [quiet, familiar]
+        reason: "需要安静安全的空间来面对内心"
+
+  - id: situational_loneliness
+    parent_id: loneliness
+    labels_zh: ["环境陌生", "初来乍到", "异地孤独", "水土不服"]
+    labels_en: ["situational isolation", "new environment", "being away from home"]
+    prompt_vocabulary: "环境陌生、初来乍到、因环境变化而产生的孤独"
+    overrides:
+      - dimension: movement_capacity
+        value: active
+        reason: "希望主动探索新环境来缓解孤独"
+      - dimension: stimulation_tolerance
+        value: high
+        reason: "新环境中的刺激有助于分散孤独感"
+      - dimension: preferred_environment
+        value: [dynamic, social]
+        reason: "需要动态社交环境来建立新连接"
+
+  # --------------------------------------------------------------------------
+  # restlessness 子情绪 (父: energy=high, social=moderate, movement=active,
+  #                        stimulation=high, recovery=none, decision=moderate,
+  #                        env=[dynamic,free])
+  # --------------------------------------------------------------------------
+  - id: physical_restlessness
+    parent_id: restlessness
+    labels_zh: ["坐不住", "浑身不自在", "身体发紧", "需要活动"]
+    labels_en: ["physical fidgeting", "bodily tension", "need to move"]
+    prompt_vocabulary: "身体坐不住、浑身不自在、需要活动释放"
+    overrides:
+      - dimension: energy_level
+        value: vibrant
+        reason: "身体层面的能量积压达到峰值"
+      - dimension: movement_capacity
+        value: active
+        reason: "身体需要高强度运动来释放"
+      - dimension: stimulation_tolerance
+        value: high
+        reason: "对身体活动类刺激极度开放"
+
+  - id: mental_restlessness
+    parent_id: restlessness
+    labels_zh: ["思绪纷乱", "脑子停不下来", "精神躁动", "心绪不宁"]
+    labels_en: ["mental agitation", "racing thoughts", "inner turmoil"]
+    prompt_vocabulary: "思绪纷乱、脑子停不下来、精神躁动不安"
+    overrides:
+      - dimension: decision_tolerance
+        value: low
+        reason: "思维混乱导致决策能力下降"
+      - dimension: movement_capacity
+        value: moderate
+        reason: "精神躁动不一定伴随身体活动需求"
+      - dimension: recovery_need
+        value: mild
+        reason: "精神躁动需要一定恢复来平复思绪"
+      - dimension: preferred_environment
+        value: [quiet, structured]
+        reason: "需要安静有结构的环境来平复思维"
+
+  - id: wanderlust
+    parent_id: restlessness
+    labels_zh: ["想出走", "渴望远行", "世界那么大", "逃离冲动"]
+    labels_en: ["wanderlust", "desire to escape", "urge to explore"]
+    prompt_vocabulary: "想出走、渴望远行、逃离日常的冲动"
+    overrides:
+      - dimension: stimulation_tolerance
+        value: high
+        reason: "对全新体验和异域刺激高度开放"
+      - dimension: decision_tolerance
+        value: high
+        reason: "明确的出行欲望简化决策"
+      - dimension: preferred_environment
+        value: [dynamic, free]
+        reason: "偏好自由开放、远离日常的环境"
+      - dimension: social_tolerance
+        value: moderate
+        reason: "可以独行也可以结伴，社交需求不突出"
+
+# ============================================================================
+# Level 3: 复合情绪占位
+# ============================================================================
+# 复合情绪由两种基础情绪在行为会话中共现而产生
+# 发现规则和生命周期管理见 compound_emotion_rules.yaml
+# 此处仅定义初始种子示例，运行时由数据驱动扩展
+# ============================================================================
+
+compound_emotions:
+  note: "复合情绪由运行时共现数据发现，此处为种子示例"
+  note_en: "Compound emotions are discovered from runtime co-occurrence data; these are seed examples"
+  discovery_rules: "compound_emotion_rules.yaml"
+  lifecycle: ["observation", "shadow", "validated", "active", "core"]
+
+  seeds:
+    - id: drained_connection
+      label_zh: "疲惫但想找人"
+      label_en: "Drained but seeking connection"
+      components: [fatigue, loneliness]
+      blending_weights: {fatigue: 0.6, loneliness: 0.4}
+      description: "身体疲惫但内心渴望社交连接的矛盾状态"
+      description_en: "Physical exhaustion combined with craving for human connection"
+      example_triggers:
+        - "加班结束后想找人聊聊"
+        - "身体很累但不想一个人待着"
+      cognitive_profile:
+        energy_level: low
+        social_tolerance: moderate
+        movement_capacity: mild
+        stimulation_tolerance: low
+        recovery_need: high
+        decision_tolerance: minimal
+        preferred_environment: [familiar, social]
+
+    - id: anxious_anticipation
+      label_zh: "焦虑的期待"
+      label_en: "Anxious anticipation"
+      components: [stress, excitement]
+      blending_weights: {stress: 0.5, excitement: 0.5}
+      description: "对未来既期待又焦虑的混合状态"
+      description_en: "Mixed state of excitement and anxiety about upcoming events"
+      example_triggers:
+        - "明天要去旅行但担心准备不足"
+        - "即将见到重要的人，既兴奋又紧张"
+      cognitive_profile:
+        energy_level: high
+        social_tolerance: moderate
+        movement_capacity: moderate
+        stimulation_tolerance: moderate
+        recovery_need: mild
+        decision_tolerance: low
+        preferred_environment: [structured, dynamic]
+
+    - id: flatness
+      label_zh: "平淡到空洞"
+      label_en: "Emotional flatness"
+      components: [boredom, sadness]
+      blending_weights: {boredom: 0.5, sadness: 0.5}
+        # 注意：原 spec 中 blending_weights 为 0.5/0.5，此处保持一致
+      description: "无聊与悲伤交织的空洞感"
+      description_en: "A hollow feeling combining aimlessness with low mood"
+      example_triggers:
+        - "什么都不想做，做什么都没意思"
+        - "生活好像失去了色彩"
+      cognitive_profile:
+        energy_level: low
+        social_tolerance: minimal
+        movement_capacity: mild
+        stimulation_tolerance: low
+        recovery_need: moderate
+        decision_tolerance: low
+        preferred_environment: [quiet, familiar]
+
+    - id: joyful_wanderlust
+      label_zh: "快乐出走欲"
+      label_en: "Joyful wanderlust"
+      components: [excitement, restlessness]
+      blending_weights: {excitement: 0.5, restlessness: 0.5}
+      description: "充满喜悦的出行冲动"
+      description_en: "Uplifting urge to go out and explore"
+      example_triggers:
+        - "天气真好想出去走走"
+        - "心情超好想去浪"
+      cognitive_profile:
+        energy_level: vibrant
+        social_tolerance: high
+        movement_capacity: active
+        stimulation_tolerance: high
+        recovery_need: none
+        decision_tolerance: high
+        preferred_environment: [dynamic, bright, free]
+
+    - id: melancholic_loneliness
+      label_zh: "惆怅的孤独"
+      label_en: "Melancholic loneliness"
+      components: [sadness, loneliness]
+        # 注意：sadness 和 loneliness 都是 Level 1 基础情绪
+      blending_weights: {sadness: 0.5, loneliness: 0.5}
+      description: "悲伤与孤独交织的深层情感体验"
+      description_en: "Deep emotional experience blending sadness with isolation"
+      example_triggers:
+        - "下雨天一个人在家，想起以前的事"
+        - "节日里一个人，有点伤感"
+      cognitive_profile:
+        energy_level: low
+        social_tolerance: minimal
+        movement_capacity: mild
+        stimulation_tolerance: low
+        recovery_need: high
+        decision_tolerance: minimal
+        preferred_environment: [quiet, familiar]
+
+    - id: stressed_boredom
+      label_zh: "压力性无聊"
+      label_en: "Stressed boredom"
+      components: [stress, boredom]
+      blending_weights: {stress: 0.4, boredom: 0.6}
+      description: "压力下产生的无聊感——想逃避但不知做什么"
+      description_en: "Boredom arising from stress — wanting to escape but directionless"
+      example_triggers:
+        - "工作压力大但不想做任何事"
+        - "压力让我什么都提不起兴趣"
+      cognitive_profile:
+        energy_level: moderate
+        social_tolerance: minimal
+        movement_capacity: moderate
+        stimulation_tolerance: moderate
+        recovery_need: mild
+        decision_tolerance: low
+        preferred_environment: [quiet, dynamic]
+
+    - id: restless_loneliness
+      label_zh: "躁动的孤独"
+      label_en: "Restless loneliness"
+      components: [restlessness, loneliness]
+      blending_weights: {restlessness: 0.5, loneliness: 0.5}
+      description: "坐不住又不想一个人——想出去找人但不知去哪"
+      description_en: "Physically restless and socially isolated — wanting to go out but unsure where"
+      example_triggers:
+        - "在家待不住，想找人一起出去"
+        - "浑身不自在，一个人又没意思"
+      cognitive_profile:
+        energy_level: high
+        social_tolerance: craving
+        movement_capacity: active
+        stimulation_tolerance: high
+        recovery_need: none
+        decision_tolerance: low
+        preferred_environment: [social, dynamic]
+
+# ============================================================================
+# 层级一致性验证报告 (Task 1.6)
+# ============================================================================
+validation_report:
+  generated_at: "2026-05-31"
+  schema_version: "emotion_hierarchy_v1"
+
+  checks:
+
+    - check: "所有 Level 2 子情绪引用有效的 Level 1 父情绪"
+      status: PASS
+      details:
+        - "physical_fatigue → fatigue (exists)"
+        - "mental_fatigue → fatigue (exists)"
+        - "social_fatigue → fatigue (exists)"
+        - "work_stress → stress (exists)"
+        - "social_stress → stress (exists)"
+        - "existential_stress → stress (exists)"
+        - "passive_boredom → boredom (exists)"
+        - "active_boredom → boredom (exists)"
+        - "creative_boredom → boredom (exists)"
+        - "melancholy → sadness (exists)"
+        - "grief → sadness (exists)"
+        - "disappointment → sadness (exists)"
+        - "homesickness → sadness (exists)"
+        - "anticipation → excitement (exists)"
+        - "thrill → excitement (exists)"
+        - "joy → excitement (exists)"
+        - "social_loneliness → loneliness (exists)"
+        - "emotional_loneliness → loneliness (exists)"
+        - "situational_loneliness → loneliness (exists)"
+        - "physical_restlessness → restlessness (exists)"
+        - "mental_restlessness → restlessness (exists)"
+        - "wanderlust → restlessness (exists)"
+      total_checked: 22
+      total_passed: 22
+
+    - check: "无循环继承"
+      status: PASS
+      details:
+        - "继承关系全部为 Level 2 → Level 1 单向引用"
+        - "Level 3 复合情绪不参与继承链"
+        - "无 Level 2 子情绪互相引用"
+        - "无 Level 2 子情绪引用其他 Level 2 子情绪"
+      depth_max: 1
+
+    - check: "所有 7 个认知维度在每个子情绪中均被覆盖（继承或显式覆写）"
+      status: PASS
+      details:
+        - "未在 overrides 中列出的维度自动继承父情绪值"
+        - "所有子情绪均有完整的 7 维认知档案（继承 + 覆写）"
+        - "energy_level: 所有子情绪继承或覆写 (22/22)"
+        - "social_tolerance: 所有子情绪继承或覆写 (22/22)"
+        - "movement_capacity: 所有子情绪继承或覆写 (22/22)"
+        - "stimulation_tolerance: 所有子情绪继承或覆写 (22/22)"
+        - "recovery_need: 所有子情绪继承或覆写 (22/22)"
+        - "decision_tolerance: 所有子情绪继承或覆写 (22/22)"
+        - "preferred_environment: 所有子情绪继承或覆写 (22/22)"
+
+    - check: "复合情绪仅引用 Level 1 基础情绪"
+      status: PASS
+      details:
+        - "drained_connection: [fatigue, loneliness] — 均为 Level 1"
+        - "anxious_anticipation: [stress, excitement] — 均为 Level 1"
+        - "flatness: [boredom, sadness] — 均为 Level 1"
+        - "joyful_wanderlust: [excitement, restlessness] — 均为 Level 1"
+        - "melancholic_loneliness: [sadness, loneliness] — 均为 Level 1"
+        - "stressed_boredom: [stress, boredom] — 均为 Level 1"
+        - "restless_loneliness: [restlessness, loneliness] — 均为 Level 1"
+      total_checked: 7
+      total_passed: 7
+
+    - check: "强度调节因子在有效范围内"
+      status: PASS
+      details:
+        - "详见 intensity_modulation.yaml"
+        - "mild tier: energy +0.2, decision +0.15, recovery -0.1 — 均在 [-1.0, +1.0] 范围"
+        - "moderate tier: 无调节因子偏移（基线）"
+        - "significant tier: energy -0.2, recovery +0.2, decision -0.15 — 均在 [-1.0, +1.0] 范围"
+        - "severe tier: energy -0.4 — 在 [-1.0, +1.0] 范围"
+        - "enum 级联: recovery→critical, decision→minimal — 均为各维度有效枚举值"
+
+    - check: "时间变体覆盖全部 24 小时无间隙"
+      status: PASS
+      details:
+        - "morning:   06:00-11:00 (5h)"
+        - "afternoon: 11:00-17:00 (6h)"
+        - "evening:   17:00-22:00 (5h)"
+        - "night:     22:00-06:00 (8h)"
+        - "总计: 5+6+5+8 = 24h，无间隙无重叠"
+        - "季节周期: spring(3-5) + summer(6-8) + autumn(9-11) + winter(12-2) = 12个月全覆盖"

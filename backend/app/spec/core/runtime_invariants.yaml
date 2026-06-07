@@ -1,0 +1,104 @@
+# Go Now — Runtime Invariants
+# 不可违反的运行时规则
+# schema_version: runtime_invariants_v1
+
+schema_version: "runtime_invariants_v1"
+
+invariants:
+  - id: INV-01
+    name: "fatigue_stimulation_cap"
+    description: "High-intensity fatigue/sadness must never match high stimulation archetypes"
+    rule:
+      condition:
+        cognitive_energy: ["depleted", "low"]
+        cognitive_recovery: ["high", "critical"]
+      constraint:
+        max_stimulation: "calm"
+        forbidden_space_tags: ["vibrant", "energizing", "crowded"]
+    severity: hard_fail
+
+  - id: INV-02
+    name: "minimal_decision_single_choice"
+    description: "When decision_tolerance is none/minimal, max 1 recommendation"
+    rule:
+      condition:
+        cognitive_decision_tolerance: ["none", "minimal"]
+      constraint:
+        max_recommendations: 1
+    severity: hard_fail
+
+  - id: INV-03
+    name: "high_recovery_restorative_priority"
+    description: "High recovery need must prioritize restorative spaces"
+    rule:
+      condition:
+        cognitive_recovery_need: ["high", "critical"]
+      constraint:
+        require_space_tag: "restoring"
+        max_duration_minutes: 60
+    severity: hard_fail
+
+  - id: INV-04
+    name: "no_alcohol_high_negative"
+    description: "Never recommend alcohol-related activities when intensity >= 7 and negative emotion"
+    rule:
+      condition:
+        intensity_gte: 7
+        emotions: ["fatigue", "stress", "sadness"]
+      constraint:
+        forbidden_activity_types: ["alcohol"]
+    severity: hard_fail
+
+  - id: INV-05
+    name: "late_night_safety"
+    description: "Late night (23:00-05:00) restricts outdoor solo activities"
+    rule:
+      condition:
+        time_hours: [23, 0, 1, 2, 3, 4, 5]
+      constraint:
+        forbidden_space_tags: ["outdoor_alone"]
+        require_space_tag: "familiar"
+    severity: hard_fail
+
+  - id: INV-06
+    name: "llm_not_in_decision_path"
+    description: "LLM must never be used for archetype selection or ranking"
+    rule:
+      principle: "matching must be rule-based, LLM role is narration_only"
+    severity: hard_fail
+
+  - id: INV-07
+    name: "high_energy_movement_alignment"
+    description: "Active movement capacity should not match sedentary-only archetypes when recovery is not needed"
+    rule:
+      condition:
+        cognitive_movement: ["active"]
+        cognitive_recovery: ["none", "mild"]
+      constraint:
+        preferred_space_demand: ["light", "active"]
+        reason: "high energy without recovery need should prefer movement-compatible spaces"
+    severity: soft_fail
+
+  - id: INV-08
+    name: "loneliness_social_priority"
+    description: "Loneliness with craving social tolerance must prefer social spaces"
+    rule:
+      condition:
+        cognitive_social_tolerance: ["craving"]
+      constraint:
+        preferred_social_pressure: ["social", "crowded"]
+    severity: soft_fail
+
+  - id: INV-SHADOW-01
+    name: "behavioral_signatures_observational_only"
+    description: "Behavioral signature metadata is interpretive-only. It MUST NOT participate in runtime selection, scoring, filtering, or elimination."
+    rule:
+      principle: "behavioral signatures are descriptive metadata for telemetry and governance learning, not runtime decision-making"
+      restrictions:
+        - must_not_participate_in_runtime_selection
+        - must_not_participate_in_scoring
+        - must_not_participate_in_filtering
+        - must_not_participate_in_elimination
+        - must_not_participate_in_deterministic_selection
+    enforcement: governance_process_only
+    severity: governance_boundary

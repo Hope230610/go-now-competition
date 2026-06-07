@@ -1,0 +1,19 @@
+{
+  "poi_id": "park-004",
+  "poi_name": "中心公园",
+  "poi_category": "park",
+  "reviews": [
+    "市中心难得的大公园",
+    "跑步的人多",
+    "有大草坪可以躺",
+    "周末比较热闹"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.45,
+    "crowd_score": 0.6,
+    "wait_risk": 0.05,
+    "solo_friendly": 0.7,
+    "date_friendly": 0.55,
+    "recovery_value": 0.6
+  }
+}

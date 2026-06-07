@@ -1,0 +1,19 @@
+{
+  "id": "SOLO_RELAX-003",
+  "scene_type": "solo_relax",
+  "user_input": "想一个人散散步，什么也不用想",
+  "emotion_tag": "mindful",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 0,
+    "duration_minutes": 90,
+    "companions": "solo",
+    "walking_preference": "moderate"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

@@ -1,0 +1,1395 @@
+# Go Now — Atmosphere Ontology
+# 氛围分类体系：2 级结构 + 时空修正 + 天气修正 + 复合氛围 + 置信度模型
+# schema_version: atmosphere_taxonomy_v1
+
+schema_version: "atmosphere_taxonomy_v1"
+
+# ============================================================
+# Level 1: Atmosphere Groups
+# 氛围群组 — 5 个顶层情绪空间维度
+# ============================================================
+
+groups:
+  safety:
+    id: safety
+    label_zh: "安全"
+    label_en: "Safety"
+    description: "物理和情感上的安全感。用户处于焦虑、不堪重负或需要安慰时，寻求低刺激、高保护性的空间。"
+    valence_range: { min: 0.4, max: 0.8 }
+    typical_arousal_range: { min: 0.1, max: 0.4 }
+
+  release:
+    id: release
+    label_zh: "释放"
+    label_en: "Release"
+    description: "情绪压力的出口。用户处于紧张、沮丧或被困住时，需要开阔空间或身体活动来释放压力。"
+    valence_range: { min: 0.3, max: 0.7 }
+    typical_arousal_range: { min: 0.3, max: 0.9 }
+
+  exploration:
+    id: exploration
+    label_zh: "探索"
+    label_en: "Exploration"
+    description: "新奇感和认知刺激。用户感到无聊、不安或好奇时，需要新鲜事物来重新激活兴趣。"
+    valence_range: { min: 0.3, max: 0.7 }
+    typical_arousal_range: { min: 0.3, max: 0.8 }
+
+  connection:
+    id: connection
+    label_zh: "连接"
+    label_en: "Connection"
+    description: "社交温暖和归属感。用户感到孤独、隔离或需要被看见时，渴望人类存在的温暖。"
+    valence_range: { min: 0.4, max: 0.8 }
+    typical_arousal_range: { min: 0.3, max: 0.8 }
+
+  observation:
+    id: observation
+    label_zh: "观察"
+    label_en: "Observation"
+    description: "安静的见证而不参与。用户处于反思、沉思或需要消化情绪时，寻求旁观者的距离感。"
+    valence_range: { min: 0.2, max: 0.6 }
+    typical_arousal_range: { min: 0.05, max: 0.4 }
+
+
+# ============================================================
+# Level 2: Specific Atmospheres
+# 具体氛围 — 每组 5 个，共 25 个
+# ============================================================
+
+atmospheres:
+
+  # ──────────────────────────────────────────
+  # Safety Group — 安全
+  # ──────────────────────────────────────────
+
+  cozy_enclosure:
+    id: cozy_enclosure
+    group_id: safety
+    label_zh: "温暖围合"
+    label_en: "Cozy Enclosure"
+    description: "被温暖包裹的封闭空间，柔和灯光、舒适座椅，让人想蜷缩下来。"
+    valence_affinity: 0.7
+    arousal_range: { min: 0.1, max: 0.35 }
+    spatial_properties:
+      indoor_affinity: 0.95
+      outdoor_affinity: 0.05
+      crowd_tolerance: low
+      noise_level: quiet
+    temporal_behavior:
+      morning_modifier: -0.05
+      afternoon_modifier: 0.0
+      evening_modifier: 0.15
+      night_modifier: 0.20
+    weather_impact:
+      rain: 0.15
+      extreme_heat: 0.10
+      extreme_cold: 0.20
+      wind: 0.10
+      high_humidity: 0.05
+    composite_support: true
+    typical_place_types:
+      - "咖啡馆"
+      - "书店"
+      - "茶馆"
+      - "民宿"
+      - "阅读空间"
+      - "小型酒吧"
+
+  natural_shelter:
+    id: natural_shelter
+    group_id: safety
+    label_zh: "自然庇护"
+    label_en: "Natural Shelter"
+    description: "自然界中被保护的角落——树荫下、凉亭里、山坡背风处。自然包围但感觉安全。"
+    valence_affinity: 0.65
+    arousal_range: { min: 0.1, max: 0.3 }
+    spatial_properties:
+      indoor_affinity: 0.15
+      outdoor_affinity: 0.85
+      crowd_tolerance: low
+      noise_level: quiet
+    temporal_behavior:
+      morning_modifier: 0.05
+      afternoon_modifier: 0.0
+      evening_modifier: 0.10
+      night_modifier: 0.05
+    weather_impact:
+      rain: -0.20
+      extreme_heat: 0.10
+      extreme_cold: -0.15
+      wind: -0.10
+      high_humidity: 0.05
+    composite_support: true
+    typical_place_types:
+      - "公园凉亭"
+      - "花园"
+      - "植物园"
+      - "庭院"
+      - "湖边树林"
+
+  familiar_territory:
+    id: familiar_territory
+    group_id: safety
+    label_zh: "熟悉领地"
+    label_en: "Familiar Territory"
+    description: "用户反复到访、已经建立习惯的地方。熟悉感本身就是安全感来源。"
+    valence_affinity: 0.6
+    arousal_range: { min: 0.1, max: 0.3 }
+    spatial_properties:
+      indoor_affinity: 0.70
+      outdoor_affinity: 0.30
+      crowd_tolerance: low
+      noise_level: quiet
+    temporal_behavior:
+      morning_modifier: 0.05
+      afternoon_modifier: 0.0
+      evening_modifier: 0.10
+      night_modifier: 0.05
+    weather_impact:
+      rain: 0.05
+      extreme_heat: 0.05
+      extreme_cold: 0.05
+      wind: 0.0
+      high_humidity: 0.0
+    composite_support: false
+    typical_place_types:
+      - "常去的咖啡馆"
+      - "社区图书馆"
+      - "家附近的公园"
+      - "常去的餐厅"
+      - "固定的散步路线"
+
+  warm_refuge:
+    id: warm_refuge
+    group_id: safety
+    label_zh: "温暖避风"
+    label_en: "Warm Refuge"
+    description: "在恶劣外部条件下提供温暖和庇护的空间。热饮、暖气、与外界隔绝的安全感。"
+    valence_affinity: 0.7
+    arousal_range: { min: 0.05, max: 0.25 }
+    spatial_properties:
+      indoor_affinity: 0.98
+      outdoor_affinity: 0.02
+      crowd_tolerance: low
+      noise_level: quiet
+    temporal_behavior:
+      morning_modifier: 0.0
+      afternoon_modifier: -0.05
+      evening_modifier: 0.15
+      night_modifier: 0.20
+    weather_impact:
+      rain: 0.25
+      extreme_heat: 0.05
+      extreme_cold: 0.30
+      wind: 0.20
+      high_humidity: 0.05
+    composite_support: true
+    typical_place_types:
+      - "书店"
+      - "咖啡馆"
+      - "温泉"
+      - "室内花园"
+      - "图书馆"
+
+  quiet_nook:
+    id: quiet_nook
+    group_id: safety
+    label_zh: "安静角落"
+    label_en: "Quiet Nook"
+    description: "大空间中被隔出的小角落——窗边座位、角落沙发、阁楼空间。在人群中但不被打扰。"
+    valence_affinity: 0.6
+    arousal_range: { min: 0.05, max: 0.25 }
+    spatial_properties:
+      indoor_affinity: 0.85
+      outdoor_affinity: 0.15
+      crowd_tolerance: medium
+      noise_level: quiet
+    temporal_behavior:
+      morning_modifier: 0.10
+      afternoon_modifier: -0.05
+      evening_modifier: 0.10
+      night_modifier: 0.05
+    weather_impact:
+      rain: 0.10
+      extreme_heat: 0.05
+      extreme_cold: 0.10
+      wind: 0.05
+      high_humidity: 0.0
+    composite_support: true
+    typical_place_types:
+      - "咖啡馆窗边"
+      - "书店阅读区"
+      - "博物馆角落"
+      - "联合办公安静区"
+      - "图书馆单人座"
+
+  # ──────────────────────────────────────────
+  # Release Group — 释放
+  # ──────────────────────────────────────────
+
+  open_expanse:
+    id: open_expanse
+    group_id: release
+    label_zh: "开阔天地"
+    label_en: "Open Expanse"
+    description: "视线无遮挡的开阔空间——广场、大草坪、山顶。空间感本身就是释放。"
+    valence_affinity: 0.5
+    arousal_range: { min: 0.3, max: 0.6 }
+    spatial_properties:
+      indoor_affinity: 0.05
+      outdoor_affinity: 0.95
+      crowd_tolerance: medium
+      noise_level: moderate
+    temporal_behavior:
+      morning_modifier: 0.05
+      afternoon_modifier: 0.15
+      evening_modifier: 0.05
+      night_modifier: -0.10
+    weather_impact:
+      rain: -0.25
+      extreme_heat: -0.20
+      extreme_cold: -0.15
+      wind: -0.05
+      high_humidity: -0.10
+    composite_support: false
+    typical_place_types:
+      - "广场"
+      - "大草坪"
+      - "山顶观景台"
+      - "海边沙滩"
+      - "开阔公园"
+
+  flowing_movement:
+    id: flowing_movement
+    group_id: release
+    label_zh: "流动运动"
+    label_en: "Flowing Movement"
+    description: "适合边走边释放的空间——步道、河边小径、商业街。身体运动带来情绪流动。"
+    valence_affinity: 0.5
+    arousal_range: { min: 0.4, max: 0.7 }
+    spatial_properties:
+      indoor_affinity: 0.10
+      outdoor_affinity: 0.90
+      crowd_tolerance: medium
+      noise_level: moderate
+    temporal_behavior:
+      morning_modifier: 0.10
+      afternoon_modifier: 0.15
+      evening_modifier: 0.05
+      night_modifier: -0.05
+    weather_impact:
+      rain: -0.20
+      extreme_heat: -0.15
+      extreme_cold: -0.10
+      wind: 0.0
+      high_humidity: -0.10
+    composite_support: false
+    typical_place_types:
+      - "步行街"
+      - "滨河步道"
+      - "绿道"
+      - "商业街区"
+      - "社区跑道"
+
+  creative_expression:
+    id: creative_expression
+    group_id: release
+    label_zh: "创造表达"
+    label_en: "Creative Expression"
+    description: "鼓励自我表达和动手创造的空间——手工坊、涂鸦墙、创客空间。创造即是释放。"
+    valence_affinity: 0.55
+    arousal_range: { min: 0.4, max: 0.8 }
+    spatial_properties:
+      indoor_affinity: 0.80
+      outdoor_affinity: 0.20
+      crowd_tolerance: medium
+      noise_level: moderate
+    temporal_behavior:
+      morning_modifier: -0.05
+      afternoon_modifier: 0.15
+      evening_modifier: 0.10
+      night_modifier: -0.05
+    weather_impact:
+      rain: 0.05
+      extreme_heat: 0.0
+      extreme_cold: 0.05
+      wind: 0.0
+      high_humidity: 0.0
+    composite_support: true
+    typical_place_types:
+      - "手工坊"
+      - "陶艺馆"
+      - "画室"
+      - "创客空间"
+      - "音乐排练室"
+
+  water_edge:
+    id: water_edge
+    group_id: release
+    label_zh: "水畔空间"
+    label_en: "Water Edge"
+    description: "水边的空间——河岸、湖畔、喷泉广场。水声和水面的视觉律动带来天然的情绪释放。"
+    valence_affinity: 0.55
+    arousal_range: { min: 0.2, max: 0.5 }
+    spatial_properties:
+      indoor_affinity: 0.05
+      outdoor_affinity: 0.95
+      crowd_tolerance: medium
+      noise_level: moderate
+    temporal_behavior:
+      morning_modifier: 0.10
+      afternoon_modifier: 0.10
+      evening_modifier: 0.15
+      night_modifier: 0.0
+    weather_impact:
+      rain: -0.15
+      extreme_heat: -0.05
+      extreme_cold: -0.20
+      wind: -0.10
+      high_humidity: -0.05
+    composite_support: true
+    typical_place_types:
+      - "河岸"
+      - "湖畔"
+      - "喷泉广场"
+      - "海滨栈道"
+      - "水景公园"
+
+  wind_exposure:
+    id: wind_exposure
+    group_id: release
+    label_zh: "风吹拂面"
+    label_en: "Wind Exposure"
+    description: "风直接接触身体的开阔地带——天台、江边、山坡。风的触觉刺激带来清醒和释放。"
+    valence_affinity: 0.45
+    arousal_range: { min: 0.4, max: 0.7 }
+    spatial_properties:
+      indoor_affinity: 0.0
+      outdoor_affinity: 1.0
+      crowd_tolerance: low
+      noise_level: loud
+    temporal_behavior:
+      morning_modifier: 0.10
+      afternoon_modifier: 0.15
+      evening_modifier: 0.0
+      night_modifier: -0.10
+    weather_impact:
+      rain: -0.30
+      extreme_heat: 0.10
+      extreme_cold: -0.25
+      wind: 0.20
+      high_humidity: -0.10
+    composite_support: false
+    typical_place_types:
+      - "天台"
+      - "江边"
+      - "山顶"
+      - "高架观景台"
+      - "防风林边缘"
+
+  # ──────────────────────────────────────────
+  # Exploration Group — 探索
+  # ──────────────────────────────────────────
+
+  novelty_zone:
+    id: novelty_zone
+    group_id: exploration
+    label_zh: "新奇领域"
+    label_en: "Novelty Zone"
+    description: "充满未知和新鲜感的地方——新店、新街区、从未到过的角落。不确定性本身就是刺激。"
+    valence_affinity: 0.55
+    arousal_range: { min: 0.4, max: 0.8 }
+    spatial_properties:
+      indoor_affinity: 0.50
+      outdoor_affinity: 0.50
+      crowd_tolerance: medium
+      noise_level: moderate
+    temporal_behavior:
+      morning_modifier: 0.10
+      afternoon_modifier: 0.15
+      evening_modifier: 0.05
+      night_modifier: -0.10
+    weather_impact:
+      rain: -0.10
+      extreme_heat: -0.15
+      extreme_cold: -0.10
+      wind: 0.0
+      high_humidity: -0.05
+    composite_support: false
+    typical_place_types:
+      - "新开店铺"
+      - "创意市集"
+      - "跳蚤市场"
+      - "特色街区"
+      - "快闪空间"
+
+  cultural_depth:
+    id: cultural_depth
+    group_id: exploration
+    label_zh: "文化深度"
+    label_en: "Cultural Depth"
+    description: "有历史厚度和文化叙事的空间——博物馆、古建筑、历史街区。认知层面的探索。"
+    valence_affinity: 0.5
+    arousal_range: { min: 0.3, max: 0.6 }
+    spatial_properties:
+      indoor_affinity: 0.65
+      outdoor_affinity: 0.35
+      crowd_tolerance: medium
+      noise_level: quiet
+    temporal_behavior:
+      morning_modifier: 0.15
+      afternoon_modifier: 0.10
+      evening_modifier: 0.0
+      night_modifier: -0.10
+    weather_impact:
+      rain: 0.05
+      extreme_heat: 0.10
+      extreme_cold: 0.05
+      wind: 0.0
+      high_humidity: 0.05
+    composite_support: true
+    typical_place_types:
+      - "博物馆"
+      - "美术馆"
+      - "历史街区"
+      - "古建筑"
+      - "文化遗址"
+
+  sensory_rich:
+    id: sensory_rich
+    group_id: exploration
+    label_zh: "感官丰富"
+    label_en: "Sensory Rich"
+    description: "多重感官同时被激活的空间——夜市、花市、香料市场。嗅觉、听觉、视觉的综合刺激。"
+    valence_affinity: 0.5
+    arousal_range: { min: 0.5, max: 0.85 }
+    spatial_properties:
+      indoor_affinity: 0.30
+      outdoor_affinity: 0.70
+      crowd_tolerance: high
+      noise_level: loud
+    temporal_behavior:
+      morning_modifier: 0.0
+      afternoon_modifier: 0.10
+      evening_modifier: 0.20
+      night_modifier: 0.10
+    weather_impact:
+      rain: -0.20
+      extreme_heat: -0.15
+      extreme_cold: -0.10
+      wind: -0.05
+      high_humidity: -0.10
+    composite_support: false
+    typical_place_types:
+      - "夜市"
+      - "花市"
+      - "菜市场"
+      - "香料街"
+      - "美食广场"
+
+  hidden_gem:
+    id: hidden_gem
+    group_id: exploration
+    label_zh: "隐秘宝藏"
+    label_en: "Hidden Gem"
+    description: "不容易被发现的小众地点——巷子里的小店、居民楼里的咖啡馆。发现感带来额外满足。"
+    valence_affinity: 0.6
+    arousal_range: { min: 0.3, max: 0.6 }
+    spatial_properties:
+      indoor_affinity: 0.60
+      outdoor_affinity: 0.40
+      crowd_tolerance: low
+      noise_level: quiet
+    temporal_behavior:
+      morning_modifier: 0.05
+      afternoon_modifier: 0.15
+      evening_modifier: 0.10
+      night_modifier: 0.0
+    weather_impact:
+      rain: 0.0
+      extreme_heat: 0.05
+      extreme_cold: 0.05
+      wind: 0.0
+      high_humidity: 0.0
+    composite_support: true
+    typical_place_types:
+      - "巷子小店"
+      - "居民楼咖啡馆"
+      - "隐蔽花园"
+      - "阁楼书店"
+      - "地下空间"
+
+  intellectual_stimulation:
+    id: intellectual_stimulation
+    group_id: exploration
+    label_zh: "智识激发"
+    label_en: "Intellectual Stimulation"
+    description: "激发思考和学习的空间——科学馆、大学校园、独立书店。头脑层面的新鲜感。"
+    valence_affinity: 0.5
+    arousal_range: { min: 0.3, max: 0.6 }
+    spatial_properties:
+      indoor_affinity: 0.70
+      outdoor_affinity: 0.30
+      crowd_tolerance: medium
+      noise_level: quiet
+    temporal_behavior:
+      morning_modifier: 0.15
+      afternoon_modifier: 0.15
+      evening_modifier: 0.0
+      night_modifier: -0.10
+    weather_impact:
+      rain: 0.10
+      extreme_heat: 0.10
+      extreme_cold: 0.10
+      wind: 0.0
+      high_humidity: 0.05
+    composite_support: true
+    typical_place_types:
+      - "科技馆"
+      - "大学校园"
+      - "独立书店"
+      - "天文馆"
+      - "讲座空间"
+
+  # ──────────────────────────────────────────
+  # Connection Group — 连接
+  # ──────────────────────────────────────────
+
+  social_buzz:
+    id: social_buzz
+    group_id: connection
+    label_zh: "社交蜂鸣"
+    label_en: "Social Buzz"
+    description: "热闹、人气旺盛的社交空间——商业街、美食广场。不需要主动社交，感受人群的活力就够了。"
+    valence_affinity: 0.6
+    arousal_range: { min: 0.5, max: 0.85 }
+    spatial_properties:
+      indoor_affinity: 0.45
+      outdoor_affinity: 0.55
+      crowd_tolerance: high
+      noise_level: loud
+    temporal_behavior:
+      morning_modifier: -0.05
+      afternoon_modifier: 0.05
+      evening_modifier: 0.20
+      night_modifier: 0.10
+    weather_impact:
+      rain: -0.15
+      extreme_heat: -0.10
+      extreme_cold: -0.10
+      wind: 0.0
+      high_humidity: -0.05
+    composite_support: true
+    typical_place_types:
+      - "商业街"
+      - "美食广场"
+      - "购物商场"
+      - "步行街"
+      - "节庆广场"
+
+  communal_energy:
+    id: communal_energy
+    group_id: connection
+    label_zh: "群体活力"
+    label_en: "Communal Energy"
+    description: "集体活动产生的能量——球场、健身房、社区活动中心。共同做事带来的归属感。"
+    valence_affinity: 0.55
+    arousal_range: { min: 0.5, max: 0.9 }
+    spatial_properties:
+      indoor_affinity: 0.55
+      outdoor_affinity: 0.45
+      crowd_tolerance: high
+      noise_level: loud
+    temporal_behavior:
+      morning_modifier: 0.0
+      afternoon_modifier: 0.10
+      evening_modifier: 0.15
+      night_modifier: 0.0
+    weather_impact:
+      rain: -0.10
+      extreme_heat: -0.10
+      extreme_cold: -0.05
+      wind: 0.0
+      high_humidity: -0.05
+    composite_support: true
+    typical_place_types:
+      - "体育馆"
+      - "健身房"
+      - "社区活动中心"
+      - "运动公园"
+      - "户外广场"
+
+  intimate_gathering:
+    id: intimate_gathering
+    group_id: connection
+    label_zh: "亲密聚会"
+    label_en: "Intimate Gathering"
+    description: "适合小范围深度交流的空间——小餐馆、居酒屋、私人会客厅。人少、安静、有深度。"
+    valence_affinity: 0.65
+    arousal_range: { min: 0.3, max: 0.6 }
+    spatial_properties:
+      indoor_affinity: 0.90
+      outdoor_affinity: 0.10
+      crowd_tolerance: low
+      noise_level: moderate
+    temporal_behavior:
+      morning_modifier: -0.10
+      afternoon_modifier: 0.0
+      evening_modifier: 0.20
+      night_modifier: 0.15
+    weather_impact:
+      rain: 0.10
+      extreme_heat: 0.05
+      extreme_cold: 0.10
+      wind: 0.05
+      high_humidity: 0.05
+    composite_support: true
+    typical_place_types:
+      - "小餐馆"
+      - "居酒屋"
+      - "私房菜"
+      - "桌游吧"
+      - "私人会客厅"
+
+  shared_activity:
+    id: shared_activity
+    group_id: connection
+    label_zh: "共同活动"
+    label_en: "Shared Activity"
+    description: "通过共同参与活动建立连接——工作坊、烹饪课、读书会。做事本身创造社交纽带。"
+    valence_affinity: 0.6
+    arousal_range: { min: 0.4, max: 0.7 }
+    spatial_properties:
+      indoor_affinity: 0.80
+      outdoor_affinity: 0.20
+      crowd_tolerance: medium
+      noise_level: moderate
+    temporal_behavior:
+      morning_modifier: 0.0
+      afternoon_modifier: 0.15
+      evening_modifier: 0.15
+      night_modifier: -0.05
+    weather_impact:
+      rain: 0.10
+      extreme_heat: 0.05
+      extreme_cold: 0.05
+      wind: 0.0
+      high_humidity: 0.0
+    composite_support: true
+    typical_place_types:
+      - "工作坊"
+      - "烹饪教室"
+      - "画室"
+      - "读书会场所"
+      - "联合办公空间"
+
+  ambient_togetherness:
+    id: ambient_togetherness
+    group_id: connection
+    label_zh: "同在氛围"
+    label_en: "Ambient Togetherness"
+    description: "不需要互动但能感受到他人存在的空间——图书馆大厅、咖啡馆、公园长椅区。'在一起'但不需要社交。"
+    valence_affinity: 0.5
+    arousal_range: { min: 0.2, max: 0.5 }
+    spatial_properties:
+      indoor_affinity: 0.60
+      outdoor_affinity: 0.40
+      crowd_tolerance: medium
+      noise_level: quiet
+    temporal_behavior:
+      morning_modifier: 0.05
+      afternoon_modifier: 0.10
+      evening_modifier: 0.10
+      night_modifier: -0.05
+    weather_impact:
+      rain: 0.05
+      extreme_heat: 0.05
+      extreme_cold: 0.05
+      wind: 0.0
+      high_humidity: 0.0
+    composite_support: true
+    typical_place_types:
+      - "图书馆大厅"
+      - "共享咖啡馆"
+      - "公园长椅区"
+      - "大学自习室"
+      - "社区花园"
+
+  # ──────────────────────────────────────────
+  # Observation Group — 观察
+  # ──────────────────────────────────────────
+
+  quiet_contemplation:
+    id: quiet_contemplation
+    group_id: observation
+    label_zh: "静默沉思"
+    label_en: "Quiet Contemplation"
+    description: "极低刺激的独处空间——寺庙、安静的河边、空旷的教堂。适合内省和安静思考。"
+    valence_affinity: 0.4
+    arousal_range: { min: 0.05, max: 0.2 }
+    spatial_properties:
+      indoor_affinity: 0.50
+      outdoor_affinity: 0.50
+      crowd_tolerance: low
+      noise_level: quiet
+    temporal_behavior:
+      morning_modifier: 0.20
+      afternoon_modifier: -0.05
+      evening_modifier: 0.15
+      night_modifier: 0.15
+    weather_impact:
+      rain: 0.10
+      extreme_heat: 0.0
+      extreme_cold: -0.05
+      wind: 0.0
+      high_humidity: 0.05
+    composite_support: true
+    typical_place_types:
+      - "寺庙"
+      - "教堂"
+      - "安静河边"
+      - "冥想空间"
+      - "纪念馆"
+
+  scenic_overlook:
+    id: scenic_overlook
+    group_id: observation
+    label_zh: "景观远眺"
+    label_en: "Scenic Overlook"
+    description: "能看到远景的制高点——山顶、天台、观景平台。距离感带来视角的转换。"
+    valence_affinity: 0.45
+    arousal_range: { min: 0.1, max: 0.35 }
+    spatial_properties:
+      indoor_affinity: 0.05
+      outdoor_affinity: 0.95
+      crowd_tolerance: low
+      noise_level: quiet
+    temporal_behavior:
+      morning_modifier: 0.20
+      afternoon_modifier: 0.0
+      evening_modifier: 0.20
+      night_modifier: 0.10
+    weather_impact:
+      rain: -0.10
+      extreme_heat: -0.10
+      extreme_cold: -0.10
+      wind: -0.05
+      high_humidity: -0.05
+    composite_support: false
+    typical_place_types:
+      - "山顶"
+      - "天台"
+      - "观景平台"
+      - "高楼观景层"
+      - "瞭望塔"
+
+  ambient_presence:
+    id: ambient_presence
+    group_id: observation
+    label_zh: "环境在场"
+    label_en: "Ambient Presence"
+    description: "能感受到空间氛围但不需参与的空间——雨天窗边、深夜便利店、火车站候车厅。在世界的边缘旁观。"
+    valence_affinity: 0.3
+    arousal_range: { min: 0.05, max: 0.25 }
+    spatial_properties:
+      indoor_affinity: 0.65
+      outdoor_affinity: 0.35
+      crowd_tolerance: medium
+      noise_level: moderate
+    temporal_behavior:
+      morning_modifier: 0.05
+      afternoon_modifier: -0.05
+      evening_modifier: 0.10
+      night_modifier: 0.20
+    weather_impact:
+      rain: 0.15
+      extreme_heat: 0.0
+      extreme_cold: -0.05
+      wind: 0.0
+      high_humidity: 0.05
+    composite_support: true
+    typical_place_types:
+      - "窗边座位"
+      - "深夜便利店"
+      - "火车站候车厅"
+      - "机场观景区"
+      - "24小时餐厅"
+
+  reflective_distance:
+    id: reflective_distance
+    group_id: observation
+    label_zh: "反思距离"
+    label_en: "Reflective Distance"
+    description: "物理和心理上都与日常保持距离的空间——远郊、陌生街区、独自旅行的途中。距离让反思成为可能。"
+    valence_affinity: 0.35
+    arousal_range: { min: 0.1, max: 0.3 }
+    spatial_properties:
+      indoor_affinity: 0.20
+      outdoor_affinity: 0.80
+      crowd_tolerance: low
+      noise_level: quiet
+    temporal_behavior:
+      morning_modifier: 0.15
+      afternoon_modifier: 0.0
+      evening_modifier: 0.10
+      night_modifier: 0.10
+    weather_impact:
+      rain: 0.0
+      extreme_heat: -0.10
+      extreme_cold: -0.10
+      wind: 0.05
+      high_humidity: 0.0
+    composite_support: false
+    typical_place_types:
+      - "远郊步道"
+      - "陌生街区"
+      - "乡村小路"
+      - "废弃铁轨旁"
+      - "远离市区的湖边"
+
+  artistic_immersion:
+    id: artistic_immersion
+    group_id: observation
+    label_zh: "艺术沉浸"
+    label_en: "Artistic Immersion"
+    description: "沉浸在艺术作品中的空间——画廊、音乐厅、独立影院。旁观者的角色通过艺术获得意义。"
+    valence_affinity: 0.5
+    arousal_range: { min: 0.1, max: 0.4 }
+    spatial_properties:
+      indoor_affinity: 0.90
+      outdoor_affinity: 0.10
+      crowd_tolerance: medium
+      noise_level: quiet
+    temporal_behavior:
+      morning_modifier: 0.0
+      afternoon_modifier: 0.10
+      evening_modifier: 0.15
+      night_modifier: 0.05
+    weather_impact:
+      rain: 0.15
+      extreme_heat: 0.10
+      extreme_cold: 0.10
+      wind: 0.05
+      high_humidity: 0.05
+    composite_support: true
+    typical_place_types:
+      - "画廊"
+      - "音乐厅"
+      - "独立影院"
+      - "剧院"
+      - "摄影展"
+
+
+# ============================================================
+# Temporal Atmosphere Modifiers (Task 3.2)
+# 时空氛围修正 — 按时段调整氛围亲和力
+# ============================================================
+
+temporal_modifiers:
+  description: "每个 modifier 是对 atmosphere.valence_affinity 的加法修正量，范围 [-0.3, +0.3]。"
+  time_periods:
+    - morning      # 06:00-12:00
+    - afternoon    # 12:00-18:00
+    - evening      # 18:00-22:00
+    - night        # 22:00-06:00
+
+  # 群组级别的默认时段模式
+  group_defaults:
+    safety:
+      description: "安全氛围在傍晚和夜间更强——从白天的警觉切换到夜晚的放松"
+      morning_modifier: -0.05
+      afternoon_modifier: 0.0
+      evening_modifier: 0.15
+      night_modifier: 0.20
+
+    release:
+      description: "释放在下午最强——白天身体活跃度高；夜间户外条件下降"
+      morning_modifier: 0.05
+      afternoon_modifier: 0.15
+      evening_modifier: 0.05
+      night_modifier: -0.10
+
+    exploration:
+      description: "探索在白天最强——认知资源充足、光线好、场所开放"
+      morning_modifier: 0.10
+      afternoon_modifier: 0.10
+      evening_modifier: 0.0
+      night_modifier: -0.10
+
+    connection:
+      description: "连接在傍晚和社交时段最强——人们下班后的社交时间"
+      morning_modifier: -0.05
+      afternoon_modifier: 0.0
+      evening_modifier: 0.20
+      night_modifier: 0.05
+
+    observation:
+      description: "观察在清晨和深夜最强——安静时段更适合沉思"
+      morning_modifier: 0.15
+      afternoon_modifier: -0.05
+      evening_modifier: 0.10
+      night_modifier: 0.15
+
+  # Level 2 氛围的具体时段覆盖（仅列出偏离群组默认值的条目）
+  atmosphere_overrides:
+    # Safety overrides
+    familiar_territory:
+      note: "熟悉领地全天候稳定，时段波动小"
+      morning_modifier: 0.05
+      afternoon_modifier: 0.0
+      evening_modifier: 0.10
+      night_modifier: 0.05
+
+    warm_refuge:
+      note: "温暖避风在恶劣天气的夜间尤其突出"
+      morning_modifier: 0.0
+      afternoon_modifier: -0.05
+      evening_modifier: 0.15
+      night_modifier: 0.20
+
+    # Release overrides
+    water_edge:
+      note: "水畔空间在傍晚有额外亲和力——夕阳、灯光倒影"
+      morning_modifier: 0.10
+      afternoon_modifier: 0.10
+      evening_modifier: 0.15
+      night_modifier: 0.0
+
+    wind_exposure:
+      note: "风空间在白天更安全、更舒适"
+      morning_modifier: 0.10
+      afternoon_modifier: 0.15
+      evening_modifier: 0.0
+      night_modifier: -0.10
+
+    # Exploration overrides
+    sensory_rich:
+      note: "感官丰富的空间在傍晚和夜间更强——夜市、灯光、气味"
+      morning_modifier: 0.0
+      afternoon_modifier: 0.10
+      evening_modifier: 0.20
+      night_modifier: 0.10
+
+    hidden_gem:
+      note: "隐秘宝藏在下午被发现的概率更高"
+      morning_modifier: 0.05
+      afternoon_modifier: 0.15
+      evening_modifier: 0.10
+      night_modifier: 0.0
+
+    intellectual_stimulation:
+      note: "智识空间在上午和下午的清醒时段更强"
+      morning_modifier: 0.15
+      afternoon_modifier: 0.15
+      evening_modifier: 0.0
+      night_modifier: -0.10
+
+    # Connection overrides
+    intimate_gathering:
+      note: "亲密聚会在晚间社交时段显著增强"
+      morning_modifier: -0.10
+      afternoon_modifier: 0.0
+      evening_modifier: 0.20
+      night_modifier: 0.15
+
+    shared_activity:
+      note: "共同活动在下午和傍晚——工作坊、课程的常见时段"
+      morning_modifier: 0.0
+      afternoon_modifier: 0.15
+      evening_modifier: 0.15
+      night_modifier: -0.05
+
+    ambient_togetherness:
+      note: "同在氛围全天温和波动"
+      morning_modifier: 0.05
+      afternoon_modifier: 0.10
+      evening_modifier: 0.10
+      night_modifier: -0.05
+
+    # Observation overrides
+    scenic_overlook:
+      note: "景观远眺在清晨和傍晚最强——日出日落"
+      morning_modifier: 0.20
+      afternoon_modifier: 0.0
+      evening_modifier: 0.20
+      night_modifier: 0.10
+
+    ambient_presence:
+      note: "环境在场在深夜有独特存在感"
+      morning_modifier: 0.05
+      afternoon_modifier: -0.05
+      evening_modifier: 0.10
+      night_modifier: 0.20
+
+    artistic_immersion:
+      note: "艺术沉浸在下午和傍晚——展览和演出的常见时段"
+      morning_modifier: 0.0
+      afternoon_modifier: 0.10
+      evening_modifier: 0.15
+      night_modifier: 0.05
+
+
+# ============================================================
+# Weather Atmosphere Modifiers (Task 3.3)
+# 天气氛围修正 — 按天气条件调整氛围亲和力
+# ============================================================
+
+weather_modifiers:
+  description: "每个 modifier 是对 atmosphere.valence_affinity 的加法修正量。正值表示该天气增强此氛围，负值表示削弱。"
+  weather_conditions:
+    - rain            # 下雨
+    - extreme_heat    # 高温 > 35 C
+    - extreme_cold    # 低温 < 0 C
+    - strong_wind     # 强风
+    - high_humidity   # 高湿度 > 85%
+
+  # 群组级别的默认天气影响
+  group_defaults:
+    safety:
+      description: "恶劣天气增强安全需求——雨天寻求庇护、酷暑寻求阴凉、严寒寻求温暖"
+      rain: 0.15
+      extreme_heat: 0.10
+      extreme_cold: 0.20
+      strong_wind: 0.10
+      high_humidity: 0.05
+
+    release:
+      description: "恶劣天气削弱户外释放——除极热时水边空间反而增强"
+      rain: -0.20
+      extreme_heat: -0.10
+      extreme_cold: -0.15
+      strong_wind: -0.05
+      high_humidity: -0.10
+
+    exploration:
+      description: "天气影响中等——室内探索受影响小，户外探索受削弱"
+      rain: -0.05
+      extreme_heat: -0.15
+      extreme_cold: -0.10
+      strong_wind: 0.0
+      high_humidity: -0.05
+
+    connection:
+      description: "连接氛围基本不受天气影响——社交需求跨天气稳定"
+      rain: 0.0
+      extreme_heat: 0.0
+      extreme_cold: 0.0
+      strong_wind: 0.0
+      high_humidity: 0.0
+
+    observation:
+      description: "雨天和雾天可增强观察氛围——雨景美学、雾中远眺的诗意"
+      rain: 0.10
+      extreme_heat: -0.05
+      extreme_cold: -0.05
+      strong_wind: 0.0
+      high_humidity: 0.05
+
+  # Level 2 氛围的具体天气覆盖（仅列出偏离群组默认值的条目）
+  atmosphere_overrides:
+    # Safety overrides
+    cozy_enclosure:
+      note: "围合空间在所有恶劣天气中都受益——'外面越糟里面越舒服'"
+      rain: 0.15
+      extreme_heat: 0.10
+      extreme_cold: 0.20
+      strong_wind: 0.10
+
+    natural_shelter:
+      note: "自然庇护在雨天和强风时大幅削弱——户外空间的固有脆弱性"
+      rain: -0.20
+      extreme_heat: 0.10
+      extreme_cold: -0.15
+      strong_wind: -0.10
+
+    warm_refuge:
+      note: "温暖避风在严寒和暴雨时价值急剧上升"
+      rain: 0.25
+      extreme_heat: 0.05
+      extreme_cold: 0.30
+      strong_wind: 0.20
+
+    # Release overrides
+    open_expanse:
+      note: "开阔空间对所有恶劣天气都很敏感"
+      rain: -0.25
+      extreme_heat: -0.20
+      extreme_cold: -0.15
+      strong_wind: -0.05
+
+    flowing_movement:
+      note: "流动运动在雨天和酷暑时显著受阻"
+      rain: -0.20
+      extreme_heat: -0.15
+      extreme_cold: -0.10
+      strong_wind: 0.0
+
+    creative_expression:
+      note: "创造表达基本不受天气影响——室内活动为主"
+      rain: 0.05
+      extreme_heat: 0.0
+      extreme_cold: 0.05
+      strong_wind: 0.0
+
+    water_edge:
+      note: "水畔空间在雨天和严寒时明显受阻"
+      rain: -0.15
+      extreme_heat: -0.05
+      extreme_cold: -0.20
+      strong_wind: -0.10
+
+    wind_exposure:
+      note: "风空间在强风时反而增强——风就是体验本身"
+      rain: -0.30
+      extreme_heat: 0.10
+      extreme_cold: -0.25
+      strong_wind: 0.20
+
+    # Exploration overrides
+    novelty_zone:
+      note: "新奇探索在恶劣天气中适度受阻"
+      rain: -0.10
+      extreme_heat: -0.15
+      extreme_cold: -0.10
+      strong_wind: 0.0
+
+    cultural_depth:
+      note: "文化空间在恶劣天气中反而是好选择——室内、有暖气/空调"
+      rain: 0.05
+      extreme_heat: 0.10
+      extreme_cold: 0.05
+      strong_wind: 0.0
+
+    sensory_rich:
+      note: "感官丰富的户外空间在恶劣天气中大幅受阻"
+      rain: -0.20
+      extreme_heat: -0.15
+      extreme_cold: -0.10
+      strong_wind: -0.05
+
+    hidden_gem:
+      note: "隐秘宝藏受天气影响较小——多为室内或有遮蔽"
+      rain: 0.0
+      extreme_heat: 0.05
+      extreme_cold: 0.05
+      strong_wind: 0.0
+
+    intellectual_stimulation:
+      note: "智识空间受天气影响小——室内环境为主"
+      rain: 0.10
+      extreme_heat: 0.10
+      extreme_cold: 0.10
+      strong_wind: 0.0
+
+    # Connection overrides
+    social_buzz:
+      note: "社交蜂鸣在大雨时受阻——户外商业空间"
+      rain: -0.15
+      extreme_heat: -0.10
+      extreme_cold: -0.10
+      strong_wind: 0.0
+
+    communal_energy:
+      note: "群体活力在恶劣天气中适度受阻"
+      rain: -0.10
+      extreme_heat: -0.10
+      extreme_cold: -0.05
+      strong_wind: 0.0
+
+    intimate_gathering:
+      note: "亲密聚会在恶劣天气中反而增强——'外面越糟，里面越暖'"
+      rain: 0.10
+      extreme_heat: 0.05
+      extreme_cold: 0.10
+      strong_wind: 0.05
+
+    # Observation overrides
+    scenic_overlook:
+      note: "景观远眺在恶劣天气中受阻"
+      rain: -0.10
+      extreme_heat: -0.10
+      extreme_cold: -0.10
+      strong_wind: -0.05
+
+    ambient_presence:
+      note: "环境在场在雨天增强——雨声、雾气增加氛围感"
+      rain: 0.15
+      extreme_heat: 0.0
+      extreme_cold: -0.05
+      strong_wind: 0.0
+
+    artistic_immersion:
+      note: "艺术空间在恶劣天气中是好选择——室内、恒温"
+      rain: 0.15
+      extreme_heat: 0.10
+      extreme_cold: 0.10
+      strong_wind: 0.05
+
+
+# ============================================================
+# Composite Atmosphere Schema (Task 3.4)
+# 复合氛围 — 多区域地点的氛围分层
+# ============================================================
+
+composite_atmosphere:
+  description: >
+    拥有多个功能区域的地点可以有复合氛围：一个主氛围（整体）和多个次氛围（各区域）。
+    推荐匹配时，同时检查主氛围和次氛围；当次氛围匹配用户需求时，推荐特定区域。
+
+  schema:
+    type: object
+    properties:
+      primary:
+        type: string
+        description: "主氛围 ID — 代表整个地点的整体情感基调"
+      secondaries:
+        type: array
+        description: "次氛围列表 — 各功能区域的独立氛围"
+        items:
+          type: object
+          properties:
+            zone_name:
+              type: string
+              description: "区域名称"
+            atmosphere_id:
+              type: string
+              description: "该区域的氛围 ID"
+            zone_description:
+              type: string
+              description: "区域描述，用于生成推荐理由"
+
+  matching_rules:
+    - rule: "primary_check"
+      description: "先检查主氛围是否匹配用户情绪需求"
+      priority: 1
+
+    - rule: "secondary_check"
+      description: "若主氛围不匹配，检查次氛围中是否有匹配项"
+      priority: 2
+
+    - rule: "zone_recommendation"
+      description: "当次氛围匹配时，推荐该特定区域并附带 zone_description 作为理由"
+      priority: 3
+
+    - rule: "multi_zone_match"
+      description: "若多个次氛围同时匹配，按权重排序推荐最优区域"
+      priority: 4
+
+  examples:
+    shopping_mall:
+      description: "大型购物中心"
+      primary: social_buzz
+      secondaries:
+        - zone_name: "书店区"
+          atmosphere_id: quiet_nook
+          zone_description: "商场里的安静角落，适合想在热闹中找到安静的人"
+        - zone_name: "美食广场"
+          atmosphere_id: communal_energy
+          zone_description: "热闹的用餐区，适合和朋友一起吃饭聊天"
+        - zone_name: "影院"
+          atmosphere_id: artistic_immersion
+          zone_description: "沉浸在电影里，暂时忘记外面的世界"
+
+    riverside_park:
+      description: "滨河公园"
+      primary: water_edge
+      secondaries:
+        - zone_name: "河岸步道"
+          atmosphere_id: flowing_movement
+          zone_description: "沿着河边散步，水声伴着脚步"
+        - zone_name: "观景平台"
+          atmosphere_id: scenic_overlook
+          zone_description: "能看到河面和远处的城市天际线"
+        - zone_name: "林下座椅区"
+          atmosphere_id: natural_shelter
+          zone_description: "树荫下的长椅，适合坐着发呆"
+
+    university_campus:
+      description: "大学校园"
+      primary: intellectual_stimulation
+      secondaries:
+        - zone_name: "图书馆"
+          atmosphere_id: quiet_nook
+          zone_description: "安静的学习空间，被知识包围"
+        - zone_name: "校园草坪"
+          atmosphere_id: ambient_togetherness
+          zone_description: "和很多人一起在草坪上，但各做各的"
+        - zone_name: "学生活动中心"
+          atmosphere_id: communal_energy
+          zone_description: "校园里最有活力的地方"
+
+
+# ============================================================
+# Atmosphere Confidence Model (Task 3.5)
+# 氛围置信度模型 — 评估氛围判定的可靠程度
+# ============================================================
+
+confidence_model:
+  description: "评估某个地点-氛围关联的置信度，用于推荐排序和解释生成。"
+
+  # 数据来源基础权重
+  data_source_weights:
+    manual: 0.95
+    description_manual: "人工审核标注，置信度最高"
+    user_feedback: 0.85
+    description_user_feedback: "用户行为反馈（确认/访问/好评）"
+    behavioral_inference: 0.70
+    description_behavioral_inference: "基于用户行为模式推断"
+    category_default: 0.50
+    description_category_default: "仅基于 POI 类别的默认映射"
+
+  # 观测次数缩放
+  observation_count_scaling:
+    description: "观测次数越多，置信度越高。每次观测 +0.01，最多 +0.50。"
+    formula: "confidence += 0.01 * min(observation_count, 50)"
+    cap: 0.50
+
+  # 多源一致性奖励
+  agreement_bonus:
+    description: "当多个独立来源对同一氛围达成一致时，给予额外置信度。"
+    per_agreeing_source: 0.10
+    max_bonus: 0.20
+    example: >
+      若 manual 和 user_feedback 都确认某地点为 safety 氛围，
+      则基础置信度 = 0.95 (manual) + 0.10 (agreement_bonus) = 1.05，钳位到 1.0
+
+  # 复合置信度计算
+  composite_confidence:
+    formula: "base_source_weight + observation_scaling + agreement_bonus"
+    clamp: { min: 0.0, max: 1.0 }
+
+  # 置信度分级
+  confidence_tiers:
+    high:
+      threshold: 0.8
+      operator: ">="
+      label_zh: "高置信"
+      label_en: "High Confidence"
+      description: "可直接用于推荐，无需额外验证"
+
+    medium:
+      threshold_min: 0.5
+      threshold_max: 0.8
+      operator: "[0.5, 0.8)"
+      label_zh: "中置信"
+      label_en: "Medium Confidence"
+      description: "可用于推荐，但应在解释中标注'可能适合'"
+
+    low:
+      threshold: 0.5
+      operator: "<"
+      label_zh: "低置信"
+      label_en: "Low Confidence"
+      description: "仅在无更好选项时使用，或作为探索性推荐"
+
+  # 推荐解释中的置信度表达
+  explainability_mapping:
+    high:
+      zh_template: "这里{zone_description}，很适合你现在的感觉"
+      tone: "确定"
+    medium:
+      zh_template: "这里{zone_description}，也许适合你"
+      tone: "建议"
+    low:
+      zh_template: "有一个地方{zone_description}，不确定是否合适，但可以看看"
+      tone: "试探"

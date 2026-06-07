@@ -1,0 +1,19 @@
+{
+  "id": "POST_WORK_STRESS-003",
+  "scene_type": "post_work_stress",
+  "user_input": "今天被领导骂了，心情很差，不想回家",
+  "emotion_tag": "frustrated",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 150,
+    "duration_minutes": 120,
+    "companions": "solo"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "cafe",
+      "bookstore"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

@@ -1,0 +1,85 @@
+# Go Now — Explainability Contract Model
+# 可解释性契约定义：推荐系统的透明度和可追踪性
+# schema_version: explainability_v1
+
+schema_version: "explainability_v1"
+
+# 可解释性输出结构
+explainability_structure:
+  recommendation_item:
+    required_fields:
+      - psychological_need
+      - behavior_goal
+      - why_this_scene
+      - why_low_pressure
+      - expected_emotional_shift
+    optional_fields:
+      - cognitive_reasoning_chain
+      - constraint_applied
+
+  cognitive_resolution:
+    required_fields:
+      - primary_emotion
+      - intensity
+      - cognitive_attributes
+      - psychological_need
+      - behavior_tendency
+      - intervention_strategy
+    optional_fields:
+      - secondary_emotion
+      - adjustments_applied
+
+# 推理链格式
+reasoning_chain:
+  format: list[string]
+  description: "从输入到推荐的完整推理步骤"
+  example:
+    - "用户输入匹配情绪标签: [疲惫, 累]"
+    - "识别主要情绪: fatigue, 强度: 7"
+    - "解析认知属性: energy=low, recovery_need=high"
+    - "推断心理需求: recovery (能量恢复)"
+    - "选择干预策略: low_pressure_activation"
+    - "生成推荐约束: max_duration=45min, max_decision_points=1"
+    - "推荐场景: cafe (满足低能量、安静、熟悉的需求)"
+
+# 推荐理由生成规则
+recommendation_reasoning:
+  rules:
+    - id: REFERENCE_COGNITIVE
+      description: "推荐理由必须引用认知状态"
+      pattern: "基于{cognitive_attribute}状态"
+
+    - id: REFERENCE_NEED
+      description: "推荐理由必须关联心理需求"
+      pattern: "满足{psychological_need}需求"
+
+    - id: EXPLAIN_CONSTRAINT
+      description: "说明应用了什么约束"
+      pattern: "由于{constraint}, 选择了{recommendation}"
+
+# 预期情绪转变格式
+emotional_shift:
+  format:
+    from: "当前情绪状态描述"
+    to: "预期改善方向"
+    mechanism: "转变机制"
+  example:
+    from: "疲劳、低能量状态"
+    to: "轻微恢复、压力释放"
+    mechanism: "通过低刺激环境提供休息机会"
+
+# 输出契约
+output_contract:
+  pipeline_result:
+    cognitive_resolution: "CognitiveResolution"
+    explainability: "RecommendationExplainability"
+
+  recommendation_item:
+    explainability: "RecommendationExplainability | None"
+
+# 版本兼容性
+version_compatibility:
+  current_version: "v1"
+  backward_compatible: true
+  required_fields_migration:
+    v0_to_v1: "explainability字段可选，不影响现有输出"

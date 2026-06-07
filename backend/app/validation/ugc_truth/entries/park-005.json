@@ -1,0 +1,19 @@
+{
+  "poi_id": "park-005",
+  "poi_name": "笔架山公园",
+  "poi_category": "park",
+  "reviews": [
+    "爬山不算太累",
+    "山顶视野好",
+    "人不算多",
+    "适合周末休闲"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.65,
+    "crowd_score": 0.4,
+    "wait_risk": 0.05,
+    "solo_friendly": 0.75,
+    "date_friendly": 0.5,
+    "recovery_value": 0.7
+  }
+}

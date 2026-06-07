@@ -1,0 +1,23 @@
+{
+  "id": "SOLO_RELAX-001",
+  "scene_type": "solo_relax",
+  "user_input": "周末不想出门但又不想闷在家，想找个安静的地方发呆",
+  "emotion_tag": "contemplative",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 50,
+    "duration_minutes": 120,
+    "companions": "solo",
+    "queue_tolerance": "none"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "cafe",
+      "park"
+    ],
+    "forbidden_scene_types": [
+      "bar"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

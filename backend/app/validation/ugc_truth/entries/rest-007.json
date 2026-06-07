@@ -1,0 +1,19 @@
+{
+  "poi_id": "rest-007",
+  "poi_name": "米其林餐厅",
+  "poi_category": "restaurant",
+  "reviews": [
+    "环境高雅",
+    "菜品精致但贵",
+    "需要提前预约",
+    "适合特殊场合"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.75,
+    "crowd_score": 0.35,
+    "wait_risk": 0.6,
+    "solo_friendly": 0.4,
+    "date_friendly": 0.9,
+    "recovery_value": 0.55
+  }
+}

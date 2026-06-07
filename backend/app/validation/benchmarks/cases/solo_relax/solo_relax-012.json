@@ -1,0 +1,19 @@
+{
+  "id": "SOLO_RELAX-012",
+  "scene_type": "solo_relax",
+  "user_input": "一个人想找点灵感，看看艺术展",
+  "emotion_tag": "inspired",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 100,
+    "duration_minutes": 120,
+    "companions": "solo"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "museum",
+      "gallery"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

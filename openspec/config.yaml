@@ -1,0 +1,24 @@
+schema: spec-driven
+
+# Project context — Go Now AI Runtime
+context: |
+  Project: Go Now (现在就出发) — AI emotional decision assistant
+  Tech stack: FastAPI · Python 3.12 · SQLAlchemy 2.0 (async) · PostgreSQL · Alembic · Pydantic
+  AI: Gemini API via google-generativeai SDK
+  Architecture: Spec-driven AI Runtime with 4-step pipeline (emotion → scenario → recommendation → motivation)
+  Governance: OpenSpec governance layer with runtime boundary enforcement
+  Current phase: Product Validation + Ignition
+  Spec version: v1 | Runtime version: 0.2.0
+
+  ## Phase Policy (2026-05-19)
+  ## Architecture is FROZEN until Ignition (L4) and Reality Validation are achieved.
+  ## See: changes/runtime-ignition/ and specs/reality_validation.md
+
+# Per-artifact rules
+rules:
+  proposal:
+    - Keep proposals under 500 words
+    - Always include governance impact analysis
+  tasks:
+    - Break tasks into chunks of max 2 hours
+    - Every task must state governance impact

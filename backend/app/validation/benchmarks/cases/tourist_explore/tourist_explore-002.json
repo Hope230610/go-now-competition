@@ -1,0 +1,17 @@
+{
+  "id": "TOURIST_EXPLORE-002",
+  "scene_type": "tourist_explore",
+  "user_input": "来深圳出差只有半天时间，想快速体验一下",
+  "emotion_tag": "curious",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 150,
+    "duration_minutes": 180
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "landmark"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

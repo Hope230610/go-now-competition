@@ -1,0 +1,15 @@
+---
+name: route-planner-demo-upgrade
+description: Surgical fixes to make the route planner demo-ready: RouteMap rewrite, eliminate-stop fix, demo script, test fixes
+status: implemented
+created: 2026-06-07
+---
+
+# Route Planner Demo-Ready Upgrade
+
+## What Changed
+
+1. **RouteMap.tsx** — Rewrote to use `@amap/amap-jsapi-loader` (matching MapExplorer pattern), added proper cleanup, loading/error states, highlighted stop support
+2. **handleEliminateStop** — Fixed to pass `placeId` to replan API instead of empty array
+3. **demo_route_planner.py** — New demo script exercising plan→adjust→replan→feedback pipeline
+4. **Test fixes** — Fixed 3 failing tests (E2E identity mock, UGC field count, repo SQL assertion)

@@ -1,0 +1,19 @@
+{
+  "id": "SOLO_RELAX-006",
+  "scene_type": "solo_relax",
+  "user_input": "想找个地方写日记",
+  "emotion_tag": "reflective",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 40,
+    "duration_minutes": 90,
+    "companions": "solo",
+    "queue_tolerance": "none"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "cafe"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

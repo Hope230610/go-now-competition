@@ -1,0 +1,18 @@
+{
+  "id": "RAINY_DAY-007",
+  "scene_type": "rainy_day",
+  "user_input": "雨天想去做个spa",
+  "emotion_tag": "pampering",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 300,
+    "duration_minutes": 120,
+    "weather": "rainy"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "spa"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

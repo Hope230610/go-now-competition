@@ -1,0 +1,19 @@
+{
+  "id": "RAINY_DAY-013",
+  "scene_type": "rainy_day",
+  "user_input": "雨天想去看电影",
+  "emotion_tag": "entertainment",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 100,
+    "duration_minutes": 150,
+    "weather": "rainy"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "cinema",
+      "restaurant"
+    ],
+    "min_emotion_fit_score": 0.4
+  }
+}

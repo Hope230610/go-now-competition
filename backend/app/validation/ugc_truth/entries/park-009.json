@@ -1,0 +1,19 @@
+{
+  "poi_id": "park-009",
+  "poi_name": "香蜜公园",
+  "poi_category": "park",
+  "reviews": [
+    "花海很美",
+    "人少清净",
+    "适合冥想",
+    "空气非常好"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.85,
+    "crowd_score": 0.2,
+    "wait_risk": 0.05,
+    "solo_friendly": 0.85,
+    "date_friendly": 0.6,
+    "recovery_value": 0.85
+  }
+}

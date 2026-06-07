@@ -1,0 +1,19 @@
+{
+  "id": "SOLO_RELAX-009",
+  "scene_type": "solo_relax",
+  "user_input": "想泡个spa放松一下",
+  "emotion_tag": "indulgent",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 300,
+    "duration_minutes": 120,
+    "companions": "solo",
+    "queue_tolerance": "low"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "spa"
+    ],
+    "min_emotion_fit_score": 0.7
+  }
+}

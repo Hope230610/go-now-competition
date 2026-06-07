@@ -1,0 +1,74 @@
+# Go Now — Mapping Rules
+# 认知维度 → 空间维度映射规则
+# schema_version: mapping_rules_v1
+
+schema_version: "mapping_rules_v1"
+
+mapping_rules:
+  - cognitive_dimension: stimulation_tolerance
+    space_dimension: stimulation
+    rules:
+      - condition_value: minimal
+        target_range: [quiet, calm]
+      - condition_value: low
+        target_range: [quiet, calm, moderate]
+      - condition_value: moderate
+        target_range: [calm, moderate]
+      - condition_value: high
+        target_range: [moderate, vibrant]
+
+  - cognitive_dimension: social_tolerance
+    space_dimension: social_pressure
+    rules:
+      - condition_value: none
+        target_range: [solo_friendly]
+      - condition_value: minimal
+        target_range: [solo_friendly, low]
+      - condition_value: moderate
+        target_range: [low, mixed]
+      - condition_value: high
+        target_range: [mixed, social]
+      - condition_value: craving
+        target_range: [social, crowded]
+
+  - cognitive_dimension: recovery_need
+    space_dimension: recovery_alignment
+    rules:
+      - condition_value: none
+        target_range: [neutral, restoring]
+      - condition_value: mild
+        target_range: [neutral, restoring]
+      - condition_value: moderate
+        target_range: [restoring]
+      - condition_value: high
+        target_range: [restoring]
+      - condition_value: critical
+        target_range: [restoring]
+
+  - cognitive_dimension: decision_tolerance
+    space_dimension: decision_weight
+    rules:
+      - condition_value: none
+        target_range: [zero_effort]
+      - condition_value: minimal
+        target_range: [zero_effort]
+      - condition_value: low
+        target_range: [zero_effort, low]
+      - condition_value: moderate
+        target_range: [low, medium]
+      - condition_value: high
+        target_range: [medium, planning]
+
+  - cognitive_dimension: movement_capacity
+    space_dimension: physical_demand
+    rules:
+      - condition_value: none
+        target_range: [sedentary]
+      - condition_value: minimal
+        target_range: [sedentary]
+      - condition_value: mild
+        target_range: [sedentary, light]
+      - condition_value: moderate
+        target_range: [light]
+      - condition_value: active
+        target_range: [light, active]

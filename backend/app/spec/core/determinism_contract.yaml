@@ -1,0 +1,57 @@
+# Go Now — Determinism Contract
+# 确定性契约：哪些步骤必须确定性，LLM角色限制
+# schema_version: determinism_contract_v1
+
+schema_version: "determinism_contract_v1"
+
+pipeline_stages:
+  - stage: emotion_analysis
+    engine: llm
+    determinism: none
+    role: "classify user emotion from natural language"
+
+  - stage: cognitive_resolution
+    engine: rule_based
+    determinism: strict
+    role: "map emotion + intensity to cognitive attributes"
+    llm_forbidden: true
+
+  - stage: space_matching
+    engine: rule_based
+    determinism: strict
+    role: "map cognitive state to space archetype"
+    llm_forbidden: true
+
+  - stage: recommendation_selection
+    engine: rule_based
+    determinism: strict
+    role: "select and rank archetypes based on constraints"
+    llm_forbidden: true
+
+  - stage: explainability
+    engine: rule_based
+    determinism: strict
+    role: "build reasoning chain from deterministic steps"
+    llm_forbidden: true
+
+  - stage: narrative_generation
+    engine: llm
+    determinism: none
+    role: "rewrite explanation into natural language, generate motivation"
+
+forbidden_patterns:
+  - "LLM decides which archetype to recommend"
+  - "LLM ranks or scores archetypes"
+  - "LLM alters constraint matching"
+  - "Temperature > 0 in any deterministic stage"
+  - "Random seed in matching logic"
+
+deterministic_stages:
+  - cognitive_resolution
+  - space_matching
+  - recommendation_selection
+  - explainability
+
+llm_stages:
+  - emotion_analysis
+  - narrative_generation

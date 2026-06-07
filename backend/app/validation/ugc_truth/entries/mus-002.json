@@ -1,0 +1,19 @@
+{
+  "poi_id": "mus-002",
+  "poi_name": "当代艺术馆",
+  "poi_category": "museum",
+  "reviews": [
+    "展览很有意思",
+    "人不多可以慢慢看",
+    "拍照很出片",
+    "适合文艺青年"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.75,
+    "crowd_score": 0.35,
+    "wait_risk": 0.15,
+    "solo_friendly": 0.8,
+    "date_friendly": 0.6,
+    "recovery_value": 0.7
+  }
+}

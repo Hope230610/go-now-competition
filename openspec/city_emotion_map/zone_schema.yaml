@@ -1,0 +1,930 @@
+# Go Now — City Emotion Map: Zone Schema
+# 城市情绪地图：区域实体、流量、节奏、发现算法、隐私规则
+# schema_version: zone_schema_v1
+
+schema_version: "zone_schema_v1"
+
+metadata:
+  description: >
+    城市情绪地图的核心 Schema。Zone 是 City 和 Place 之间的中间实体，
+    代表一个具有可识别氛围特征的地理区域。通过 Zone 将离散的地点数据
+    聚合为可操作的情绪地理智能。
+  description_en: >
+    Core schema for the City Emotion Map. Zones are intermediate entities
+    between City and Place, representing geographic areas with recognizable
+    atmosphere signatures. Zones aggregate discrete place data into
+    actionable emotional-geographic intelligence.
+  depends_on:
+    - "atmosphere_taxonomy_v1"
+    - "emotion_hierarchy_v1"
+    - "need_graph_v1"
+    - "scene_lifecycle_v1"
+  privacy_first: true
+
+
+# ============================================================
+# Section 4.1: Zone Entity Schema
+# 区域实体定义
+# ============================================================
+
+zone:
+  description_zh: "Zone 是 City 和 Place 之间的地理聚合单元，代表一个具有可识别氛围特征的区域"
+  description_en: "Zone is the geographic aggregation unit between City and Place, representing an area with recognizable atmosphere character"
+
+  fields:
+    zone_id:
+      type: string
+      primary_key: true
+      format: "auto-generated: {city_id}_{zone_slug}"
+      description_zh: "区域唯一标识"
+      description_en: "Unique zone identifier"
+
+    city_id:
+      type: integer
+      foreign_key: "cities.id"
+      nullable: false
+      index: true
+      description_zh: "所属城市 FK"
+      description_en: "Parent city foreign key"
+
+    zone_name_zh:
+      type: string
+      max_length: 60
+      nullable: false
+      description_zh: "区域中文名称，自动生成（如'朝阳公园·自然庇护区'）"
+      description_en: "Zone Chinese name, auto-generated (e.g. '朝阳公园·自然庇护区')"
+
+    zone_name_en:
+      type: string
+      max_length: 100
+      nullable: false
+      description_zh: "区域英文名称"
+      description_en: "Zone English name"
+
+    boundary_type:
+      type: enum
+      values: [polygon, centroid_radius]
+      nullable: false
+      description_zh: "边界表示方式：精确多边形或中心点+半径"
+      description_en: "Boundary representation: precise polygon or centroid with radius"
+
+    boundary_data:
+      type: jsonb
+      nullable: false
+      description_zh: >
+        边界几何数据。polygon 类型为 GeoJSON Polygon 坐标；
+        centroid_radius 类型为 {centroid_lat, centroid_lng, radius_meters}。
+      description_en: >
+        Boundary geometry. For polygon type: GeoJSON Polygon coordinates.
+        For centroid_radius type: {centroid_lat, centroid_lng, radius_meters}.
+      schema_variant_polygon:
+        type: object
+        properties:
+          type: { type: string, const: "Polygon" }
+          coordinates:
+            type: array
+            description: "GeoJSON Polygon coordinate rings"
+      schema_variant_centroid:
+        type: object
+        properties:
+          centroid_lat: { type: number, minimum: -90, maximum: 90 }
+          centroid_lng: { type: number, minimum: -180, maximum: 180 }
+          radius_meters: { type: number, minimum: 50, maximum: 5000 }
+
+    zone_character:
+      type: string
+      references: "atmosphere_taxonomy.groups.*.id"
+      nullable: false
+      description_zh: "区域主导氛围群组（safety / release / exploration / connection / observation）"
+      description_en: "Dominant atmosphere group for this zone"
+
+    atmosphere_signature:
+      type: jsonb
+      nullable: false
+      description_zh: >
+        氛围签名：atmosphere_id → weight 映射，反映该区域内各具体氛围的占比。
+        权重之和 = 1.0，仅包含权重 >= 0.05 的氛围。
+      description_en: >
+        Atmosphere signature: atmosphere_id → weight mapping reflecting the
+        proportion of each specific atmosphere within this zone.
+        Weights sum to 1.0; only atmospheres with weight >= 0.05 are included.
+      example:
+        natural_shelter: 0.35
+        cozy_enclosure: 0.25
+        quiet_nook: 0.20
+        flowing_movement: 0.12
+        ambient_togetherness: 0.08
+      constraints:
+        sum_to_one: true
+        min_weight_included: 0.05
+        max_entries: 10
+
+    emotional_rhythm:
+      type: jsonb
+      nullable: true
+      description_zh: >
+        情绪节律：time_slot → emotion_distribution 映射。
+        反映该区域在不同时段的情绪分布模式。
+        数据来自聚合的行为会话，遵循隐私规则。
+      description_en: >
+        Emotional rhythm: time_slot → emotion_distribution mapping.
+        Reflects the emotional distribution pattern of this zone across
+        different time slots. Data derived from aggregated behavioral sessions,
+        subject to privacy rules.
+      time_slots:
+        - early_morning   # 06:00 - 09:00
+        - morning         # 09:00 - 12:00
+        - afternoon       # 12:00 - 17:00
+        - evening         # 17:00 - 21:00
+        - night           # 21:00 - 06:00
+      example:
+        early_morning:
+          fatigue: 0.30
+          restlessness: 0.20
+          stress: 0.25
+          excitement: 0.10
+          sadness: 0.10
+          boredom: 0.03
+          loneliness: 0.02
+        evening:
+          fatigue: 0.15
+          stress: 0.10
+          excitement: 0.25
+          loneliness: 0.20
+          boredom: 0.15
+          restlessness: 0.10
+          sadness: 0.05
+      constraints:
+        emotion_keys: "Must reference emotion_hierarchy.base_emotions (7 types)"
+        sum_per_slot: 1.0
+        min_sample_for_slot: 50
+
+    place_count:
+      type: integer
+      nullable: false
+      default: 0
+      description_zh: "区域内地点数量（缓存值，由触发器维护）"
+      description_en: "Number of places within this zone (cached, maintained by trigger)"
+
+    data_freshness:
+      type: timestamp
+      nullable: true
+      description_zh: "数据最后更新时间（氛围签名或情绪节律最近一次计算的时间）"
+      description_en: "Last data update timestamp (most recent atmosphere signature or rhythm computation)"
+
+    confidence:
+      type: numeric
+      precision: 3
+      scale: 2
+      minimum: 0.0
+      maximum: 1.0
+      nullable: false
+      default: 0.0
+      description_zh: >
+        区域数据置信度。基于：地点数量充足度、数据新鲜度、
+        氛围签名稳定性（近 30 天变化 < 0.1 视为稳定）。
+      description_en: >
+        Zone data confidence. Based on: place count sufficiency,
+        data freshness, atmosphere signature stability (change < 0.1
+        over trailing 30 days = stable).
+
+  # ── Zone States ──
+  states:
+    active:
+      label_zh: "活跃"
+      label_en: "Active"
+      description_zh: "数据充足（>= 50 places），可用于推荐"
+      description_en: "Sufficient data (>= 50 places), available for recommendations"
+      entry_conditions:
+        - "place_count >= 50"
+        - "confidence >= 0.5"
+        - "data_freshness within 30 days"
+      allowed_actions: [recommendation_source, flow_aggregation, rhythm_display]
+
+    cold_start:
+      label_zh: "冷启动"
+      label_en: "Cold Start"
+      description_zh: "新发现区域，数据不足（< 50 places），使用默认氛围签名"
+      description_en: "Newly discovered zone, insufficient data (< 50 places), using default atmosphere signature"
+      entry_conditions:
+        - "place_count < 50"
+        - "place_count >= 10"
+      allowed_actions: [place_collection, default_recommendation_source]
+      fallback_behavior: "Inherit atmosphere signature from parent city rhythm for the same time slot"
+
+    stale:
+      label_zh: "过期"
+      label_en: "Stale"
+      description_zh: "超过 30 天未更新数据，需重新计算"
+      description_en: "No data updates in 30 days, needs recomputation"
+      entry_conditions:
+        - "data_freshness older than 30 days"
+        - "state was active or cold_start"
+      allowed_actions: [recomputation_trigger]
+
+    archived:
+      label_zh: "已归档"
+      label_en: "Archived"
+      description_zh: "区域内地点数 < 10，或已被合并/拆分，数据保留用于审计"
+      description_en: "Zone has < 10 places, or was merged/split; data preserved for audit"
+      entry_conditions:
+        - "place_count < 10"
+        - "Explicit merge or split operation"
+      allowed_actions: [audit_access]
+
+  # ── State Transitions ──
+  state_transitions:
+    - from: cold_start
+      to: active
+      trigger: "place_count reaches 50 AND confidence >= 0.5"
+    - from: active
+      to: stale
+      trigger: "data_freshness older than 30 days"
+    - from: stale
+      to: active
+      trigger: "Recomputation completes, data_freshness refreshed, confidence >= 0.5"
+    - from: cold_start
+      to: stale
+      trigger: "data_freshness older than 30 days without reaching active threshold"
+    - from: active
+      to: archived
+      trigger: "Merge/split operation, or place_count drops below 10"
+    - from: cold_start
+      to: archived
+      trigger: "place_count drops below 10"
+    - from: stale
+      to: archived
+      trigger: "place_count drops below 10 after re-evaluation"
+
+  # ── Relationships ──
+  relationships:
+    - name: city_has_zones
+      type: one_to_many
+      from: cities.id
+      to: city_emotion_zones.city_id
+      description_zh: "城市拥有多个情绪区域"
+      description_en: "A city has many emotion zones"
+
+    - name: zone_has_places
+      type: one_to_many
+      from: city_emotion_zones.zone_id
+      to: places (via spatial containment)
+      description_zh: "区域包含多个地点（通过空间包含关系，非显式 FK）"
+      description_en: "Zone contains many places (via spatial containment, not explicit FK)"
+      note: "Place-zone membership is determined by spatial intersection, not a foreign key column"
+
+    - name: zone_has_flows
+      type: one_to_many
+      from: city_emotion_zones.zone_id
+      to: zone_emotion_flows.zone_id
+      description_zh: "区域拥有多条情绪流量记录"
+      description_en: "Zone has many emotion flow records"
+
+  # ── Validation Rules ──
+  validation:
+    min_places_per_zone: 10
+    description_zh: "区域至少包含 10 个地点，否则应归档"
+    description_en: "Zone must contain at least 10 places, otherwise it should be archived"
+
+    max_zone_area_km2: 10.0
+    description_zh: "单个区域最大面积不超过 10 km²"
+    description_en: "Single zone area must not exceed 10 km²"
+
+    no_overlap_within_city:
+      description_zh: "同一城市内区域不得重叠（centroid_radius 类型需检查）"
+      description_en: "Zones within the same city must not overlap (checked for centroid_radius type)"
+      check: "ST_Intersects(a.boundary_data, b.boundary_data) = false for all zone pairs in same city"
+      tolerance_meters: 50
+
+    atmosphere_signature_sum:
+      description_zh: "氛围签名权重之和必须为 1.0（允许 +-0.01 浮点误差）"
+      description_en: "Atmosphere signature weights must sum to 1.0 (allow +-0.01 float tolerance)"
+      tolerance: 0.01
+
+    confidence_range:
+      description_zh: "置信度必须在 [0.0, 1.0] 范围内"
+      description_en: "Confidence must be in [0.0, 1.0] range"
+
+
+# ============================================================
+# Section 4.2: Zone Emotion Flow Schema
+# 区域级情绪流量统计
+# ============================================================
+
+zone_emotion_flow:
+  description_zh: >
+    区域级聚合流量统计。每个记录代表在一个特定时空-情绪-需求组合下
+    该区域内的行为会话聚合结果。用于理解"什么样的人，在什么时候，
+    带着什么情绪，来到这个区域，最终发生了什么"。
+  description_en: >
+    Zone-level aggregated flow statistics. Each record represents aggregated
+    behavioral session outcomes for a specific spatiotemporal-emotion-need
+    combination within a zone. Used to understand "what kind of person, at
+    what time, with what emotion, comes to this zone, and what happens".
+
+  composite_key:
+    description_zh: "联合主键由以下 5 个维度组成"
+    description_en: "Composite primary key consists of the following 5 dimensions"
+    fields:
+      - zone_id:
+          type: string
+          foreign_key: "city_emotion_zones.zone_id"
+          description_zh: "区域 ID"
+          description_en: "Zone identifier"
+
+      - time_of_day_bucket:
+          type: enum
+          values:
+            - id: early_morning
+              label_zh: "清晨"
+              hours: "06:00-09:00"
+            - id: morning
+              label_zh: "上午"
+              hours: "09:00-12:00"
+            - id: afternoon
+              label_zh: "下午"
+              hours: "12:00-17:00"
+            - id: evening
+              label_zh: "傍晚"
+              hours: "17:00-21:00"
+            - id: night
+              label_zh: "夜间"
+              hours: "21:00-06:00"
+          description_zh: "时段桶"
+          description_en: "Time-of-day bucket"
+
+      - day_type:
+          type: enum
+          values:
+            - id: weekday
+              label_zh: "工作日"
+              description_en: "Monday through Friday"
+            - id: weekend
+              label_zh: "周末"
+              description_en: "Saturday and Sunday"
+            - id: holiday
+              label_zh: "节假日"
+              description_en: "National holidays and public holidays"
+          description_zh: "日期类型"
+          description_en: "Day type classification"
+
+      - emotion_tag:
+          type: string
+          references: "emotion_hierarchy.base_emotions.*.id"
+          enum_values: [fatigue, stress, boredom, sadness, excitement, loneliness, restlessness]
+          description_zh: "基础情绪标签（7 种基础情绪之一）"
+          description_en: "Base emotion tag (one of 7 base emotions)"
+
+      - need_type:
+          type: string
+          references: "need_graph.nodes.*.id"
+          enum_values: [recovery, exploration, connection, release]
+          description_zh: "需求类型（4 种基础需求之一）"
+          description_en: "Need type (one of 4 base needs)"
+
+  fields:
+    scene_distribution:
+      type: jsonb
+      nullable: false
+      description_zh: >
+        场景分布：scene_id → frequency_percent。反映该时空-情绪-需求组合
+        下用户实际触发的场景类型分布。百分比之和 = 100。
+      description_en: >
+        Scene distribution: scene_id → frequency_percent. Reflects the
+        actual scene types triggered for this spatiotemporal-emotion-need
+        combination. Percentages sum to 100.
+      example:
+        quiet_cafe: 35.0
+        cozy_rest: 25.0
+        slow_walk: 20.0
+        social_hub: 12.0
+        cultural_exploration: 8.0
+      constraints:
+        sum_to_100: true
+        value_type: "percentage (0-100)"
+
+    outcome_stats:
+      type: jsonb
+      nullable: false
+      description_zh: "结果统计：该组合下的行为会话结果汇总"
+      description_en: "Outcome statistics: aggregated session outcomes for this combination"
+      schema:
+        positive_rate:
+          type: numeric
+          precision: 4
+          scale: 3
+          minimum: 0.0
+          maximum: 1.0
+          description_zh: "正向结果比率（情绪改善 + 行为完成）"
+          description_en: "Positive outcome rate (emotion improvement + behavioral completion)"
+        avg_emotion_delta:
+          type: numeric
+          precision: 5
+          scale: 3
+          description_zh: "平均情绪变化值（正数 = 情绪改善，负数 = 情绪恶化）"
+          description_en: "Average emotion delta (positive = improvement, negative = deterioration)"
+        avg_behavioral_completion:
+          type: numeric
+          precision: 4
+          scale: 3
+          minimum: 0.0
+          maximum: 1.0
+          description_zh: "平均行为完成度（用户是否真的去了推荐的地方）"
+          description_en: "Average behavioral completion (whether user actually visited the recommended place)"
+
+    sample_size:
+      type: integer
+      nullable: false
+      default: 0
+      minimum: 0
+      description_zh: "聚合样本量。低于 50 的记录不对外暴露。"
+      description_en: "Aggregated sample count. Records below 50 are not exposed externally."
+
+    last_updated:
+      type: timestamp
+      nullable: false
+      description_zh: "该聚合记录最近一次计算/更新的时间戳"
+      description_en: "Timestamp of the most recent computation/update for this aggregated record"
+
+  # ── Aggregation Rules ──
+  aggregation_rules:
+    min_sessions_per_cell: 50
+    description_zh: "每个聚合单元（zone x time x day x emotion x need）至少需要 50 个会话才能生成记录"
+    description_en: "Each aggregation cell (zone x time x day x emotion x need) requires at least 50 sessions to generate a record"
+
+    rolling_window_days: 7
+    description_zh: "7 天滚动窗口聚合，防止单日波动"
+    description_en: "7-day rolling window aggregation to prevent single-day spikes"
+
+    anonymization:
+      description_zh: "所有聚合均为匿名化处理，无法反推个体数据"
+      description_en: "All aggregations are anonymized; individual data cannot be reconstructed"
+      methods:
+        - "No user_id stored in flow records"
+        - "No session-level detail retained in aggregated data"
+        - "Temporal bucketing prevents time-based de-anonymization"
+
+    recomputation_frequency: "daily"
+    description_zh: "每日凌晨重新计算过期的聚合记录"
+    description_en: "Recompute stale aggregated records daily during off-peak hours"
+
+  # ── Flow Lifecycle ──
+  lifecycle:
+    computed:
+      label_zh: "已计算"
+      description_zh: "聚合记录刚被计算，尚未经过验证"
+      description_en: "Aggregation record just computed, not yet validated"
+    active:
+      label_zh: "活跃"
+      description_zh: "记录已验证，可用于推荐和分析"
+      description_en: "Record validated, available for recommendations and analysis"
+    stale:
+      label_zh: "过期"
+      description_zh: "超过滚动窗口期未更新"
+      description_en: "Not updated beyond the rolling window period"
+    recomputed:
+      label_zh: "已重算"
+      description_zh: "过期记录已被新计算结果替换"
+      description_en: "Stale record replaced by fresh computation"
+
+
+# ============================================================
+# Section 4.3: City Emotional Rhythm Schema
+# 城市级情绪节律
+# ============================================================
+
+city_emotional_rhythm:
+  description_zh: >
+    城市级聚合情绪节律。汇总该城市所有区域的情绪-需求-场景模式，
+    形成城市级别的"情绪脉搏"。用于：新区域冷启动时的默认值、
+    跨区域比较基准、季节性调整基础。
+  description_en: >
+    City-level aggregated emotional rhythm. Summarizes emotion-need-scene
+    patterns across all zones in a city, forming the city's "emotional pulse".
+    Used for: cold-start defaults for new zones, cross-zone comparison baseline,
+    seasonal adjustment foundation.
+
+  composite_key:
+    fields:
+      - city_id:
+          type: integer
+          foreign_key: "cities.id"
+          description_zh: "城市 ID"
+          description_en: "City identifier"
+
+      - time_bucket:
+          type: enum
+          values: [early_morning, morning, afternoon, evening, night]
+          description_zh: "时段桶（与 zone_emotion_flow 一致）"
+          description_en: "Time bucket (consistent with zone_emotion_flow)"
+
+      - day_type:
+          type: enum
+          values: [weekday, weekend, holiday]
+          description_zh: "日期类型（与 zone_emotion_flow 一致）"
+          description_en: "Day type (consistent with zone_emotion_flow)"
+
+  fields:
+    emotion_distribution:
+      type: jsonb
+      nullable: false
+      description_zh: >
+        情绪分布：emotion_tag → frequency。反映该城市在该时段
+        和日期类型下的基础情绪频率分布。
+      description_en: >
+        Emotion distribution: emotion_tag → frequency. Reflects the base
+        emotion frequency distribution for this city at this time/day_type.
+      example:
+        fatigue: 0.22
+        stress: 0.18
+        boredom: 0.15
+        excitement: 0.15
+        loneliness: 0.12
+        sadness: 0.10
+        restlessness: 0.08
+      constraints:
+        emotion_keys: "Must reference all 7 base emotions"
+        sum_to_one: true
+
+    need_distribution:
+      type: jsonb
+      nullable: false
+      description_zh: >
+        需求分布：need_type → weight。反映该时段下用户的主要需求权重。
+      description_en: >
+        Need distribution: need_type → weight. Reflects the primary need
+        weights for this time period.
+      example:
+        recovery: 0.35
+        exploration: 0.20
+        connection: 0.25
+        release: 0.20
+      constraints:
+        need_keys: "Must reference all 4 base needs"
+        sum_to_one: true
+
+    dominant_scene_type:
+      type: string
+      references: "scene_lifecycle lifecycle scenes"
+      nullable: false
+      description_zh: "该时段下最常被触发的场景类型"
+      description_en: "Most frequently triggered scene type for this time period"
+
+    outcome_benchmark:
+      type: jsonb
+      nullable: false
+      description_zh: "结果基准：全城市该时段下的平均结果指标"
+      description_en: "Outcome benchmark: city-wide average outcome metrics for this time period"
+      schema:
+        positive_rate:
+          type: numeric
+          precision: 4
+          scale: 3
+          description_zh: "正向结果比率"
+          description_en: "Positive outcome rate"
+        avg_emotion_delta:
+          type: numeric
+          precision: 5
+          scale: 3
+          description_zh: "平均情绪变化值"
+          description_en: "Average emotion delta"
+
+    sample_size:
+      type: integer
+      nullable: false
+      default: 0
+      description_zh: "该聚合单元的会话总数"
+      description_en: "Total session count for this aggregation cell"
+
+    seasonal_modifier:
+      type: jsonb
+      nullable: true
+      description_zh: >
+        季节性修正因子。引用 scene_lifecycle 的 seasonal_modifiers，
+        以季节为键存储修正量。当季节切换时，应用对应的修正。
+      description_en: >
+        Seasonal modifier. References scene_lifecycle's seasonal_modifiers,
+        storing adjustments keyed by season. Applied when season transitions.
+      references: "scene_lifecycle.seasonal_modifiers"
+      schema:
+        season:
+          type: string
+          enum: [spring, summer, autumn, winter]
+        modifier:
+          type: object
+          description: "Scene-specific adjustment deltas, copied from scene_lifecycle seasonal_modifiers"
+        valid_from:
+          type: date
+          description_zh: "该季节修正的生效日期"
+          description_en: "Date this seasonal modifier becomes effective"
+        valid_to:
+          type: date
+          description_zh: "该季节修正的失效日期"
+          description_en: "Date this seasonal modifier expires"
+      example:
+        season: winter
+        modifier:
+          cozy_rest_affinity_boost: +0.15
+          active_outdoor_physical_penalty: -0.1
+          indoor_social_boost: +0.05
+        valid_from: "2026-12-01"
+        valid_to: "2027-02-28"
+      constraints:
+        seasonal_transition_period_days: 14
+        description_zh: "季节切换时有 14 天过渡期，线性插值"
+        description_en: "14-day transition period on season change, with linear interpolation"
+        transition_formula: "weight(t) = weight_prev + (weight_next - weight_prev) * (t / 14)"
+
+  # ── Validity Requirements ──
+  validity:
+    min_aggregation_days: 30
+    description_zh: "至少需要 30 天的聚合数据，城市节律才被视为有效"
+    description_en: "City rhythm requires at least 30 days of aggregated data to be considered valid"
+    min_total_sessions: 500
+    description_zh: "至少需要 500 个会话数据"
+    description_en: "Minimum 500 sessions required"
+    min_zones_contributing: 3
+    description_zh: "至少 3 个区域有贡献数据"
+    description_en: "At least 3 zones contributing data"
+
+  # ── Relationship ──
+  relationships:
+    - name: city_has_rhythms
+      type: one_to_many
+      from: cities.id
+      to: city_emotional_rhythms.city_id
+      description_zh: "城市拥有多条情绪节律记录（每个 time_bucket x day_type 一条）"
+      description_en: "City has many emotional rhythm records (one per time_bucket x day_type combination)"
+
+
+# ============================================================
+# Section 4.4: Zone Discovery Algorithm
+# 区域自动发现算法
+# ============================================================
+
+zone_discovery:
+  description_zh: >
+    从离散的地点数据中自动发现和维护情绪区域。
+    基于空间聚类 + 氛围相似度的混合算法。
+  description_en: >
+    Automatically discover and maintain emotion zones from discrete place data.
+    Hybrid algorithm based on spatial clustering + atmosphere similarity.
+
+  algorithm:
+    name: "atmosphere_aware_spatial_clustering"
+    name_zh: "氛围感知空间聚类"
+    description_zh: >
+      两阶段聚类：第一阶段基于地理距离进行空间聚类；
+      第二阶段根据氛围相似度合并或拆分初步聚类结果。
+    description_en: >
+      Two-phase clustering: Phase 1 performs spatial clustering based on
+      geographic distance; Phase 2 merges or splits initial clusters
+      based on atmosphere similarity.
+
+    phase_1_spatial:
+      name_zh: "空间聚类"
+      method: "DBSCAN or HDBSCAN"
+      parameters:
+        eps_meters: 500
+        description_zh: "邻域半径 500 米——步行 5-7 分钟可达范围"
+        description_en: "Neighborhood radius 500m — walkable in 5-7 minutes"
+        min_samples: 10
+        description_zh: "最小聚类点数 10 个地点"
+        description_en: "Minimum 10 places per cluster"
+      coordinate_system: "WGS84 (EPSG:4326), distance computed via Haversine"
+
+    phase_2_atmosphere_refinement:
+      name_zh: "氛围精炼"
+      description_zh: >
+        对第一阶段的聚类结果进行氛围一致性检查。
+        合并氛围相似的相邻聚类，拆分氛围异质的聚类。
+      description_en: >
+        Check atmosphere consistency of Phase 1 clusters.
+        Merge adjacent clusters with similar atmospheres,
+        split atmosphere-heterogeneous clusters.
+
+      criteria:
+        homogeneity_threshold:
+          value: 0.60
+          description_zh: "聚类内 >= 60% 的地点共享同一氛围群组"
+          description_en: ">= 60% of places in cluster share the same atmosphere group"
+          metric: "max(group_count) / total_places in cluster"
+
+        inter_place_similarity:
+          threshold: 0.70
+          description_zh: "聚类内地点间氛围相似度 >= 0.7"
+          description_en: "Inter-place atmosphere similarity >= 0.7 within cluster"
+          metric: "average pairwise cosine similarity of place atmosphere vectors"
+          atmosphere_vector_definition: >
+            Each place is represented as a 25-dimensional vector (one dimension per
+            specific atmosphere), with value = 1.0 for primary atmosphere, 0.5 for
+            secondary atmospheres (if composite), 0.0 for others.
+
+        min_places_per_cluster: 10
+        description_zh: "每个聚类至少 10 个地点"
+        description_en: "At least 10 places per cluster"
+
+  boundary_generation:
+    method: "convex_hull_with_buffer"
+    description_zh: "使用地点位置的凸包 + 100 米缓冲区生成区域边界"
+    description_en: "Generate zone boundary using convex hull of place locations + 100m buffer"
+    buffer_meters: 100
+    post_processing:
+      - "Simplify polygon vertices to max 50 points (Douglas-Peucker algorithm)"
+      - "Verify no overlap with existing zones in the same city"
+      - "If overlap detected, shrink buffer by 25m increments until resolved"
+      - "Convert to centroid_radius if resulting polygon area < 0.1 km²"
+
+  naming:
+    description_zh: "自动为发现的区域生成名称"
+    description_en: "Auto-generate names for discovered zones"
+    strategy: "dominant_atmosphere + geographic_feature"
+    template_zh: "{geographic_feature}·{atmosphere_group_label_zh}{zone_suffix}"
+    template_en: "{geographic_feature} · {atmosphere_group_label_en} Zone"
+    zone_suffixes:
+      safety: "庇护区"
+      release: "释放区"
+      exploration: "探索区"
+      connection: "社交区"
+      observation: "静思区"
+    geographic_feature_source: "Reverse geocoding of zone centroid via Amap API"
+    examples:
+      - zone_name_zh: "朝阳公园·自然庇护区"
+        zone_name_en: "Chaoyang Park · Natural Shelter Zone"
+        zone_character: safety
+      - zone_name_zh: "三里屯·社交蜂鸣区"
+        zone_name_en: "Sanlitun · Social Buzz Zone"
+        zone_character: connection
+      - zone_name_zh: "什刹海·水畔释放区"
+        zone_name_en: "Shichahai · Water Edge Release Zone"
+        zone_character: release
+
+  # ── Refinement Triggers ──
+  refinement_triggers:
+    split_trigger:
+      name_zh: "拆分触发"
+      condition: "Zone homogeneity drops below 0.5"
+      description_zh: >
+        当区域内氛围异质性过高（< 50% 地点共享同一氛围群组），
+        触发拆分操作：使用子聚类算法将区域分为 2-3 个更均质的子区域。
+      description_en: >
+        When zone atmosphere heterogeneity is too high (< 50% places share
+        the same group), trigger split operation: use sub-clustering to
+        divide the zone into 2-3 more homogeneous sub-zones.
+      action: "Sub-cluster using Phase 2 algorithm on the zone's places"
+
+    merge_trigger:
+      name_zh: "合并触发"
+      condition: "Adjacent zones with > 80% atmosphere overlap"
+      description_zh: >
+        当两个相邻区域的氛围签名重叠度 > 80%（余弦相似度），
+        触发合并操作：将两区域合并为一个更大的均质区域。
+      description_en: >
+        When two adjacent zones have atmosphere signature overlap > 80%
+        (cosine similarity), trigger merge operation: combine into one
+        larger homogeneous zone.
+      overlap_metric: "cosine_similarity(zone_a.atmosphere_signature, zone_b.atmosphere_signature)"
+      adjacency_definition: "Zones whose boundaries are within 200m of each other"
+      action: "Merge zones, recompute boundary via convex hull of all constituent places"
+
+    freshness_trigger:
+      name_zh: "新鲜度触发"
+      condition: "Zone data_freshness older than 14 days"
+      description_zh: "每 14 天重新评估区域的氛围签名和边界"
+      description_en: "Re-evaluate zone atmosphere signature and boundary every 14 days"
+      action: "Recompute atmosphere_signature from current place data; update boundary if places changed"
+
+  # ── Scheduling ──
+  schedule:
+    full_discovery:
+      frequency: "weekly (Sunday 03:00 local time)"
+      description_zh: "每周日凌晨 3 点执行完整区域发现流程"
+      description_en: "Run full zone discovery pipeline weekly on Sunday at 03:00"
+    incremental_refresh:
+      frequency: "daily (04:00 local time)"
+      description_zh: "每日凌晨 4 点执行增量刷新（仅检查 refinement triggers）"
+      description_en: "Run incremental refresh daily at 04:00 (check refinement triggers only)"
+
+
+# ============================================================
+# Section 4.5: Privacy Aggregation Rules
+# 隐私聚合规则
+# ============================================================
+
+privacy_rules:
+  description_zh: >
+    城市情绪地图的隐私保障规则。确保在任何地理层级上都无法
+    重构个体用户数据。所有公开数据均为聚合结果。
+  description_en: >
+    Privacy guarantees for city emotion map data. Ensures individual user
+    data cannot be reconstructed at any geographic level. All public data
+    is aggregated.
+
+  minimum_aggregation_threshold:
+    value: 50
+    unit: sessions
+    description_zh: "每个 zone-time-emotion 单元至少 50 个会话才能生成可暴露数据"
+    description_en: "Minimum 50 sessions per zone-time-emotion cell before data can be exposed"
+    enforcement: "Hard cutoff — records with sample_size < 50 are NEVER exposed via API"
+
+  temporal_smoothing:
+    method: "7-day rolling average"
+    description_zh: >
+      所有聚合指标使用 7 天滚动平均，防止单日异常值暴露个别用户行为。
+      例如：某区域某天只有 1 个用户带某情绪来访，7 天滚动平均可将其稀释。
+    description_en: >
+      All aggregated metrics use 7-day rolling average to prevent single-day
+      anomalies from exposing individual user behavior. Example: if only 1 user
+      with a specific emotion visits a zone on a given day, the 7-day rolling
+      average dilutes this signal.
+    window_days: 7
+    edge_handling: "For zones with < 7 days of data, use available days (min 3)"
+
+  differential_privacy:
+    description_zh: "差分隐私噪声注入"
+    description_en: "Differential privacy noise injection"
+    enabled: true
+    mechanism: "Gaussian noise"
+    parameters:
+      sigma:
+        value: 0.05
+        applies_to: "sample_size between 50 and 100"
+        description_zh: "样本量 50-100 时注入 sigma=0.05 的高斯噪声"
+        description_en: "Inject Gaussian noise with sigma=0.05 for samples between 50-100"
+      no_noise_above:
+        value: 100
+        description_zh: "样本量 > 100 时无需额外噪声（聚合本身已提供足够保护）"
+        description_en: "No additional noise needed for samples > 100 (aggregation itself provides sufficient protection)"
+    noise_targets:
+      - "emotion_distribution frequencies"
+      - "outcome_stats.positive_rate"
+      - "outcome_stats.avg_emotion_delta"
+    noise_exclusion:
+      - "sample_size (never noised)"
+      - "scene_distribution scene IDs (only frequencies are noised)"
+
+  small_zone_protection:
+    description_zh: "小区域保护：数据不足时只向上聚合到城市级"
+    description_en: "Small zone protection: when data insufficient, aggregate to city level only"
+    threshold_sessions: 50
+    fallback_behavior: >
+      If a zone has fewer than 50 sessions in the aggregation window,
+      its data is rolled up into the city-level rhythm ONLY.
+      The zone-level record is NOT created or exposed.
+    zone_state_implication: "Zones with chronic small data should transition to cold_start or archived state"
+
+  no_individual_exposure:
+    description_zh: "绝对规则：在任何地理层级上都不能重构个体会话数据"
+    description_en: "Absolute rule: individual session data must not be reconstructable at any geographic level"
+    guarantees:
+      - rule: "No user_id or session_id in any aggregated table"
+        description_zh: "聚合表中不存储用户 ID 或会话 ID"
+        description_en: "No user ID or session ID stored in aggregated tables"
+      - rule: "No time granularity finer than the defined buckets"
+        description_zh: "时间粒度不细于已定义的时段桶（最细 3 小时）"
+        description_en: "Time granularity no finer than defined buckets (minimum 3 hours)"
+      - rule: "No geographic granularity finer than zone level"
+        description_zh: "地理粒度不细于区域级别"
+        description_en: "Geographic granularity no finer than zone level"
+      - rule: "K-anonymity enforced: each cell must represent >= k=50 distinct users"
+        description_zh: "K-匿名性：每个聚合单元必须代表 >= k=50 个不同用户"
+        description_en: "K-anonymity: each cell must represent >= k=50 distinct users"
+      - rule: "No cross-tabulation of rare combinations (emotion+need with sample < 50 suppressed)"
+        description_zh: "稀有组合不交叉制表（emotion+need 样本 < 50 的记录被抑制）"
+        description_en: "Rare combinations not cross-tabulated (emotion+need with sample < 50 are suppressed)"
+
+  data_retention:
+    description_zh: "数据保留策略"
+    description_en: "Data retention policy"
+    rules:
+      - data_type: "raw_session_data"
+        retention_days: 90
+        description_zh: "原始会话数据保留 90 天，之后自动删除"
+        description_en: "Raw session data retained for 90 days, then automatically deleted"
+        applies_to: "Individual behavioral session records"
+
+      - data_type: "aggregated_flow_data"
+        retention_days: null
+        retention: "indefinite"
+        description_zh: "聚合流量数据永久保留"
+        description_en: "Aggregated flow data retained indefinitely"
+        applies_to: "zone_emotion_flow records"
+
+      - data_type: "zone_statistics"
+        retention_days: null
+        retention: "indefinite"
+        description_zh: "区域统计数据永久保留"
+        description_en: "Zone statistics retained indefinitely"
+        applies_to: "city_emotion_zones atmosphere_signature, emotional_rhythm"
+
+      - data_type: "city_rhythms"
+        retention_days: null
+        retention: "indefinite"
+        description_zh: "城市节律数据永久保留"
+        description_en: "City rhythm data retained indefinitely"
+        applies_to: "city_emotional_rhythms"
+
+    deletion_mechanism:
+      description_zh: "90 天数据删除通过定时任务执行，每日凌晨 2 点运行"
+      description_en: "90-day data deletion via scheduled task, running daily at 02:00"
+      cascade_behavior: "Deleting raw session data does NOT affect pre-computed aggregations"

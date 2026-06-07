@@ -1,0 +1,48 @@
+你是地点情感分析专家。根据以下 POI 信息，生成 8 维情绪标签。
+
+## 标签定义
+
+- quiet: 安静程度（0=非常嘈杂, 1=极度安静）
+- social: 社交属性（0=完全独处, 1=高度社交）
+- recovery: 恢复性（0=消耗精力, 1=恢复精力）
+- exploration: 探索感（0=熟悉日常, 1=全新发现）
+- creative: 创意氛围（0=普通, 1=高度创意）
+- nature: 自然属性（0=纯室内, 1=纯自然）
+- foodie: 美食属性（0=无食物, 1=纯美食）
+- romantic: 浪漫属性（0=无浪漫感, 1=非常浪漫）
+
+## 输出格式
+
+只输出 JSON，不要输出任何其他内容：
+
+```json
+{
+  "quiet": 0.0-1.0,
+  "social": 0.0-1.0,
+  "recovery": 0.0-1.0,
+  "exploration": 0.0-1.0,
+  "creative": 0.0-1.0,
+  "nature": 0.0-1.0,
+  "foodie": 0.0-1.0,
+  "romantic": 0.0-1.0
+}
+```
+
+## 参考
+
+- 安静咖啡馆: quiet=0.9, social=0.2, recovery=0.8, foodie=0.4
+- 热闹商场: quiet=0.1, social=0.8, exploration=0.7, foodie=0.5
+- 城市公园: quiet=0.8, nature=0.9, recovery=0.8, romantic=0.5
+- 独立书店: quiet=0.8, creative=0.6, exploration=0.5, recovery=0.7
+- 江边步道: quiet=0.7, nature=0.8, recovery=0.8, romantic=0.7
+
+## POI 信息
+
+- 类别：{{place_type}}
+- 标签：{{tags}}
+- 评分：{{rating}}
+- 价格：{{price_level}}
+- 氛围描述：{{atmosphere_summary}}
+
+## Schema Version
+schema_version=v1

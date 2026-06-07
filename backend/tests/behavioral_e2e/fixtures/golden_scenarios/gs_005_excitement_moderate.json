@@ -1,0 +1,53 @@
+{
+  "id": "gs_005_excitement_moderate",
+  "name": "Moderate excitement in the morning",
+  "version": 1,
+  "input": {
+    "text": "今天心情不错，阳光正好，想找点好玩的事情做",
+    "primary_emotion": "excitement",
+    "intensity": 0.7,
+    "valence": 0.8,
+    "arousal": 0.75
+  },
+  "emotion_analysis_constraints": {
+    "compatible_emotions": [
+      "excitement",
+      "joy",
+      "happiness",
+      "anticipation"
+    ],
+    "incompatible_emotions": [
+      "sadness",
+      "depression",
+      "despair",
+      "grief"
+    ],
+    "intensity_tolerance": 0.3,
+    "min_confidence": 0.6
+  },
+  "recommendation_constraints": {
+    "compatible_archetypes": [
+      "sports",
+      "nightlife",
+      "adventure",
+      "park"
+    ],
+    "incompatible_archetypes": [
+      "library",
+      "meditation_space"
+    ],
+    "min_valence": 0.4,
+    "max_arousal": 1.0,
+    "max_pressure": 0.4
+  },
+  "motivation_constraints": {
+    "max_pressure": 0.3,
+    "min_warmth": 0.6,
+    "min_empathy": 0.5,
+    "forbidden_patterns": [
+      "你应该冷静一下",
+      "别太激动",
+      "小心乐极生悲"
+    ]
+  }
+}

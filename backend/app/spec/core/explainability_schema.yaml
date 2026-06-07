@@ -1,0 +1,55 @@
+# Go Now — Explainability Schema
+# 可解释性追踪标准
+# schema_version: explainability_v1
+
+schema_version: "explainability_v1"
+
+explainability_trace:
+  required_fields:
+    - field: emotion
+      type: object
+      required: true
+      description: "Raw emotion analysis result"
+
+    - field: cognitive_state
+      type: object
+      required: true
+      description: "Resolved cognitive attributes"
+
+    - field: space_requirements
+      type: object
+      required: true
+      description: "Required space dimensions derived from cognitive state"
+
+    - field: matching_rules
+      type: array
+      required: true
+      item_type: string
+      description: "Which rules matched and why"
+
+    - field: archetype_match
+      type: object
+      required: true
+      description: "Selected archetype with scores"
+
+    - field: final_recommendation
+      type: object
+      required: true
+      description: "Final recommendation output"
+
+    - field: llm_role
+      type: string
+      required: true
+      allowed_values: ["narration_only"]
+      description: "LLM was only used for text generation"
+
+  chain_completeness:
+    required_steps:
+      - "emotion_analysis"
+      - "cognitive_resolution"
+      - "runtime_invariant_check"
+      - "space_matching"
+      - "recommendation_selection"
+      - "explainability_build"
+      - "narrative_generation"
+    missing_step_action: "reject_recommendation"

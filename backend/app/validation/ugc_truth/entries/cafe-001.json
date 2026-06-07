@@ -1,0 +1,19 @@
+{
+  "poi_id": "cafe-001",
+  "poi_name": "安静角落咖啡",
+  "poi_category": "cafe",
+  "reviews": [
+    "环境很安静，适合一个人看书",
+    "人不多，音乐轻柔",
+    "咖啡不错，座位间距大",
+    "适合发呆的好地方"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.85,
+    "crowd_score": 0.25,
+    "wait_risk": 0.15,
+    "solo_friendly": 0.9,
+    "date_friendly": 0.5,
+    "recovery_value": 0.8
+  }
+}

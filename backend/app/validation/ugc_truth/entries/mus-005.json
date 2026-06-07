@@ -1,0 +1,19 @@
+{
+  "poi_id": "mus-005",
+  "poi_name": "自然博物馆",
+  "poi_category": "museum",
+  "reviews": [
+    "恐龙化石很震撼",
+    "适合亲子",
+    "可以逛很久",
+    "人比较多"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.35,
+    "crowd_score": 0.65,
+    "wait_risk": 0.4,
+    "solo_friendly": 0.45,
+    "date_friendly": 0.4,
+    "recovery_value": 0.5
+  }
+}

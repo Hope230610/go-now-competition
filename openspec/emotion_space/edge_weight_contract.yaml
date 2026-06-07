@@ -1,0 +1,474 @@
+# Go Now — Edge Weight Update Contract
+# 边权重更新契约：定义反馈驱动的图边权重更新规则、时间衰减、置信度模型、跨用户聚合与图健康指标
+# schema_version: edge_weight_contract_v1
+
+schema_version: "edge_weight_contract_v1"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 6.1  Edge Weight Update Contract
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+feedback_sources:
+  explicit:
+    description_zh: "用户显式反馈信号"
+    description_en: "Explicit user feedback signals"
+    signals:
+      - name: user_confirm
+        delta: +0.03
+        description_zh: "用户确认推荐地点"
+        description_en: "User confirms a recommended place"
+      - name: user_dismiss
+        delta: -0.05
+        description_zh: "用户忽略/否定推荐"
+        description_en: "User dismisses a recommendation"
+      - name: user_save
+        delta: +0.02
+        description_zh: "用户收藏推荐地点"
+        description_en: "User saves a recommended place"
+
+  implicit:
+    description_zh: "隐式行为信号"
+    description_en: "Implicit behavioral signals"
+    signals:
+      - name: visit_confirmed
+        delta: +0.04
+        description_zh: "用户实际到访（导航完成+到达确认）"
+        description_en: "User physically visited (navigation + arrival confirmation)"
+      - name: navigation_completed
+        delta: +0.02
+        description_zh: "用户启动并完成导航"
+        description_en: "User started and completed navigation"
+      - name: dwell_time_5min
+        delta: +0.01
+        description_zh: "用户在推荐页面停留超过5分钟"
+        description_en: "User dwelled on recommendation for 5+ minutes"
+
+  aggregate:
+    description_zh: "聚合行为统计信号"
+    description_en: "Aggregated behavioral statistics signals"
+    signals:
+      - name: population_outcome_positive
+        delta: +0.02
+        description_zh: "群体正向结果（情绪改善率高于基线）"
+        description_en: "Population positive outcome (improvement rate above baseline)"
+      - name: population_outcome_negative
+        delta: -0.03
+        description_zh: "群体负向结果（情绪改善率低于基线）"
+        description_en: "Population negative outcome (improvement rate below baseline)"
+
+update_rules:
+  per_cycle_max_delta: 0.10
+  per_cycle_max_delta_description_zh: "单次更新最大变化量，防止权重振荡"
+  per_cycle_max_delta_description_en: "Maximum delta per update cycle to prevent weight oscillation"
+
+  absolute_bounds: [0.0, 1.0]
+  absolute_bounds_description_zh: "权重绝对范围，更新时 clamp 到此区间"
+  absolute_bounds_description_en: "Absolute weight range; updates are clamped to this interval"
+
+  update_frequency:
+    explicit:
+      frequency: "real-time"
+      description_zh: "显式反馈立即处理"
+      description_en: "Explicit feedback processed immediately"
+    implicit:
+      frequency: "daily_batch"
+      description_zh: "隐式信号每日批量处理"
+      description_en: "Implicit signals processed in daily batch"
+    aggregate:
+      frequency: "weekly_batch"
+      description_zh: "聚合信号每周批量处理"
+      description_en: "Aggregate signals processed in weekly batch"
+
+  idempotency:
+    description_zh: "同一反馈事件不能对同一条边重复更新"
+    description_en: "Same feedback event cannot update the same edge twice"
+    enforcement: "feedback_event_id + edge_id unique constraint in weight_update_log"
+
+edge_type_specific_rules:
+  place_atmosphere_edges:
+    description_zh: "地点-氛围边：更新最频繁（直接反馈）"
+    description_en: "Place-atmosphere edges: most frequently updated (direct feedback)"
+    primary_sources: [explicit, implicit]
+    secondary_sources: [aggregate]
+    update_cap_per_day: 3
+    rationale: "每个推荐都涉及具体地点，因此地点-氛围边获得最多直接反馈"
+
+  atmosphere_emotion_edges:
+    description_zh: "氛围-情绪边：仅从聚合结果数据更新"
+    description_en: "Atmosphere-emotion edges: updated from aggregate outcome data only"
+    primary_sources: [aggregate]
+    secondary_sources: []
+    update_cap_per_day: 1
+    rationale: "氛围-情绪关系是群体认知规律，不应由单用户反馈改变"
+
+  emotion_need_edges:
+    description_zh: "情绪-需求边：极少更新（稳定关系）"
+    description_en: "Emotion-need edges: rarely updated (stable relationships)"
+    primary_sources: [aggregate]
+    secondary_sources: []
+    update_cap_per_week: 1
+    rationale: "情绪→需求的映射是心理层面的基本规律，高度稳定"
+
+  need_scene_edges:
+    description_zh: "需求-场景边：从场景选择频率更新"
+    description_en: "Need-scene edges: updated from scene selection frequency"
+    primary_sources: [implicit]
+    secondary_sources: [explicit, aggregate]
+    update_cap_per_day: 2
+    rationale: "场景选择反映用户行为模式，通过导航选择频率间接反映"
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 6.2  Temporal Edge Weight Decay
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+temporal_decay:
+  description_zh: "基于时间的边权重衰减模型"
+  description_en: "Time-based edge weight decay model"
+
+  # Formula: weight(t) = weight_0 × e^(-λ × days_since_last_reinforcement)
+  decay_function: "weight(t) = weight_0 * e^(-lambda * t)"
+  decay_function_latex: "w(t) = w_0 \\cdot e^{-\\lambda \\cdot t}"
+  decay_function_parameters:
+    w_0:
+      description_zh: "最近一次强化后的权重"
+      description_en: "Weight at last reinforcement"
+    lambda:
+      description_zh: "衰减速率（每天）"
+      description_en: "Decay rate (per day)"
+    t:
+      description_zh: "距最近一次强化的天数"
+      description_en: "Days since last reinforcement"
+
+  decay_rates:
+    place_atmosphere_edges:
+      lambda: 0.0077
+      half_life_days: 90
+      half_life_description_zh: "地点偏好90天衰减到一半——符合季度出行习惯周期"
+      half_life_description_en: "Place preferences decay to half in 90 days — aligns with quarterly travel habit cycles"
+      derivation: "lambda = ln(2) / 90 ≈ 0.00770"
+      example:
+        scenario_zh: "用户30天前确认了一个安静咖啡馆"
+        scenario_en: "User confirmed a quiet cafe 30 days ago"
+        weight_0: 0.80
+        days_elapsed: 30
+        computed_weight: 0.6350
+        formula_zh: "0.80 × e^(-0.0077 × 30) = 0.80 × 0.7937 = 0.6350"
+        formula_en: "0.80 × e^(-0.0077 × 30) = 0.80 × 0.7937 = 0.6350"
+
+    atmosphere_emotion_edges:
+      lambda: 0.0039
+      half_life_days: 180
+      half_life_description_zh: "氛围-情绪关联半年衰减——反映季节性情绪波动"
+      half_life_description_en: "Atmosphere-emotion associations decay over 180 days — reflects seasonal emotional patterns"
+      derivation: "lambda = ln(2) / 180 ≈ 0.00385"
+      example:
+        scenario_zh: "「宁静→平静」边初始权重0.85，100天无新数据"
+        scenario_en: "safety→calm edge at weight 0.85, 100 days without new data"
+        weight_0: 0.85
+        days_elapsed: 100
+        computed_weight: 0.5783
+        formula_zh: "0.85 × e^(-0.0039 × 100) = 0.85 × 0.6804 = 0.5783"
+        formula_en: "0.85 × e^(-0.0039 × 100) = 0.85 × 0.6804 = 0.5783"
+
+    emotion_need_edges:
+      lambda: 0.0019
+      half_life_days: 365
+      half_life_description_zh: "情绪-需求映射年度衰减——心理基础规律极稳定"
+      half_life_description_en: "Emotion-need mappings decay over 365 days — fundamental psychological relationships are highly stable"
+      derivation: "lambda = ln(2) / 365 ≈ 0.00190"
+      example:
+        scenario_zh: "「焦虑→恢复」边初始权重0.90，200天无新数据"
+        scenario_en: "anxiety→recovery edge at weight 0.90, 200 days without new data"
+        weight_0: 0.90
+        days_elapsed: 200
+        computed_weight: 0.6156
+        formula_zh: "0.90 × e^(-0.0019 × 200) = 0.90 × 0.6840 = 0.6156"
+        formula_en: "0.90 × e^(-0.0019 × 200) = 0.90 × 0.6840 = 0.6156"
+
+    need_scene_edges:
+      lambda: 0.0039
+      half_life_days: 180
+      half_life_description_zh: "需求-场景关联半年衰减——场景偏好有季节性"
+      half_life_description_en: "Need-scene associations decay over 180 days — scene preferences show seasonal variation"
+      derivation: "lambda = ln(2) / 180 ≈ 0.00385"
+      example:
+        scenario_zh: "「恢复→安静恢复」边初始权重0.75，60天无新数据"
+        scenario_en: "recovery→quiet_recovery edge at weight 0.75, 60 days without new data"
+        weight_0: 0.75
+        days_elapsed: 60
+        computed_weight: 0.5953
+        formula_zh: "0.75 × e^(-0.0039 × 60) = 0.75 × 0.7937 = 0.5953"
+        formula_en: "0.75 × e^(-0.0039 × 60) = 0.75 × 0.7937 = 0.5953"
+
+  stale_threshold: 0.05
+  stale_threshold_description_zh: "低于此权重的边标记为 stale，但不移除"
+  stale_threshold_description_en: "Edges below this weight are marked stale but not removed"
+
+  minimum_weight: 0.01
+  minimum_weight_description_zh: "边权重永不降至零——保留最小有效权重"
+  minimum_weight_description_en: "Edge weight never fully reaches zero — minimum effective weight preserved"
+
+  reactivation:
+    description_zh: "对 stale 边的新反馈将基于信号强度恢复权重"
+    description_en: "New feedback on a stale edge restores weight based on signal strength"
+    formula: "new_weight = max(minimum_weight, current_weight + signal_delta * reactivation_multiplier)"
+    formula_latex: "w_{new} = \\max(w_{min}, \\; w_{current} + \\Delta_{signal} \\times k_{reactivation})"
+    multiplier: 2.0
+    multiplier_description_zh: "stale 边收到新反馈时，信号强度翻倍，以加速恢复"
+    multiplier_description_en: "Stale edges receive 2× signal strength on new feedback to accelerate recovery"
+    example:
+      scenario_zh: "stale 边（权重 0.03）收到 user_confirm（+0.03）"
+      scenario_en: "Stale edge (weight 0.03) receives user_confirm (+0.03)"
+      signal_delta: 0.03
+      computed_weight: 0.06
+      note_zh: "有效 delta = 0.03 × 2.0 = 0.06，当前权重 0.03 + 0.06 = 0.09"
+      note_en: "Effective delta = 0.03 × 2.0 = 0.06, current weight 0.03 + 0.06 = 0.09"
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 6.3  Edge Confidence Model
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+confidence_model:
+  description_zh: "边置信度模型：基于观察次数、信号源一致性、时效性综合计算"
+  description_en: "Edge confidence model: composite of observation count, source agreement, and recency"
+
+  observation_count_scaling:
+    formula: "confidence_base = 1 - e^(-0.02 * observation_count)"
+    formula_latex: "C_{base} = 1 - e^{-0.02 \\cdot n}"
+    saturation_point: 100
+    saturation_description_zh: "约100次观察后置信度趋近1.0"
+    saturation_description_en: "Confidence saturates around 1.0 at ~100 observations"
+    examples:
+      - observation_count: 5
+        confidence_base: 0.0952
+      - observation_count: 20
+        confidence_base: 0.3297
+      - observation_count: 50
+        confidence_base: 0.6321
+      - observation_count: 100
+        confidence_base: 0.8647
+      - observation_count: 200
+        confidence_base: 0.9817
+
+  source_agreement_bonus:
+    description_zh: "多信号源一致确认的额外置信度奖励"
+    description_en: "Bonus when multiple feedback sources agree on the same edge"
+    rules:
+      - sources_agreeing: 2
+        bonus: 0.10
+        description_zh: "两个信号源一致"
+        description_en: "Two sources agree"
+      - sources_agreeing: 3
+        bonus: 0.20
+        description_zh: "三个或更多信号源一致"
+        description_en: "Three or more sources agree"
+    agreement_definition_zh: "两个信号源对同一边给出同方向（正/负）的反馈"
+    agreement_definition_en: "Two sources give same-direction (positive/negative) feedback on the same edge"
+
+  recency_weighting:
+    description_zh: "近期观察加权"
+    description_en: "Recency weighting for observations"
+    recent_window_days: 30
+    recent_multiplier: 2.0
+    description_detail_zh: "30天内的观察计为2次，30天前的观察计为1次"
+    description_detail_en: "Observations within 30 days count 2×, older observations count 1×"
+
+  composite_confidence:
+    formula: "composite = min(1.0, observation_scaling + agreement_bonus)"
+    formula_latex: "C = \\min(1.0, \\; C_{base} + B_{agreement})"
+    clamp_range: [0.0, 1.0]
+
+  confidence_to_scoring:
+    description_zh: "置信度如何影响边权重在评分中的实际使用"
+    description_en: "How confidence affects effective edge weight used in scoring"
+    tiers:
+      - tier: high
+        threshold: ">= 0.8"
+        effective_weight_multiplier: 1.0
+        description_zh: "高置信度：权重全值使用"
+        description_en: "High confidence: weight used at full value"
+      - tier: medium
+        threshold: "0.5 - 0.8"
+        effective_weight_multiplier: 0.80
+        description_zh: "中置信度：权重使用80%"
+        description_en: "Medium confidence: weight used at 80% value"
+      - tier: low
+        threshold: "< 0.5"
+        effective_weight_multiplier: 0.50
+        description_zh: "低置信度：权重使用50%"
+        description_en: "Low confidence: weight used at 50% value"
+
+  minimum_confidence_thresholds:
+    description_zh: "各边类型参与活跃评分的最低置信度"
+    description_en: "Minimum confidence thresholds per edge type for active use in scoring"
+    thresholds:
+      place_atmosphere_edges: 0.30
+      atmosphere_emotion_edges: 0.40
+      emotion_need_edges: 0.50
+      need_scene_edges: 0.30
+    below_threshold_zh: "低于阈值的边不参与评分，但保留数据不删除"
+    below_threshold_en: "Edges below threshold are excluded from scoring but not deleted"
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 6.4  Cross-User Aggregation Contract
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+cross_user_aggregation:
+  description_zh: "跨用户反馈聚合的隐私保护和统计规则"
+  description_en: "Privacy-preserving rules for aggregating feedback across users"
+
+  anonymization:
+    description_zh: "聚合时剥离所有 user_id，替换为匿名 cohort_id"
+    description_en: "All user_ids stripped at aggregation time, replaced with anonymous cohort_ids"
+    method: "user_id → cohort_id (hash-based, non-reversible at aggregation layer)"
+    cohort_assignment: "users assigned to cohorts by city + registration_month"
+
+  minimum_cohort_size: 50
+  minimum_cohort_size_description_zh: "少于50个用户的队列不计算聚合统计"
+  minimum_cohort_size_description_en: "No aggregate statistics computed for cohorts with fewer than 50 users"
+
+  aggregation_window:
+    realtime:
+      window_days: 7
+      description_zh: "实时信号使用7天滚动窗口"
+      description_en: "Real-time signals use 7-day rolling window"
+    batch:
+      window_days: 30
+      description_zh: "批量信号使用30天窗口"
+      description_en: "Batch signals use 30-day window"
+
+  privacy_threshold:
+    minimum_contributors: 10
+    description_zh: "少于10个用户贡献的边更新将被挂起直到达到阈值"
+    description_en: "Edge updates with fewer than 10 user contributors are held until threshold is met"
+    hold_strategy_zh: "挂起的更新加入下一批次，累积直到达到阈值"
+    hold_strategy_en: "Held updates accumulate in next batch until threshold is reached"
+
+  differential_privacy:
+    description_zh: "小样本注入噪声以保护个体隐私"
+    description_en: "Noise injection for small samples to protect individual privacy"
+    noise_type: "gaussian"
+    sigma: 0.05
+    applies_when: "sample_size < 100"
+    description_detail_zh: "样本量 < 100 时注入 σ=0.05 的高斯噪声"
+    description_detail_en: "Gaussian noise with σ = 0.05 injected when sample size < 100"
+
+  data_retention:
+    raw_feedback_events:
+      retention_days: 90
+      description_zh: "原始反馈事件保留90天"
+      description_en: "Raw feedback events retained for 90 days"
+    aggregated_statistics:
+      retention: "indefinite"
+      description_zh: "聚合统计数据永久保留"
+      description_en: "Aggregated statistics retained indefinitely"
+
+  aggregation_outputs:
+    per_edge:
+      - metric: confirmation_rate
+        description_zh: "该边关联推荐的确认率"
+        description_en: "Confirmation rate for recommendations involving this edge"
+      - metric: dismissal_rate
+        description_zh: "该边关联推荐的忽略率"
+        description_en: "Dismissal rate for recommendations involving this edge"
+      - metric: visit_rate
+        description_zh: "该边关联推荐的实际到访率"
+        description_en: "Visit rate for recommendations involving this edge"
+      - metric: average_outcome_score
+        description_zh: "该边关联推荐的平均结果分（情绪改善）"
+        description_en: "Average outcome score (emotional improvement) for this edge"
+    per_city:
+      - metric: edge_coverage
+        description_zh: "该城市地点的图边覆盖率"
+        description_en: "Graph edge coverage for places in this city"
+      - metric: weight_distribution
+        description_zh: "该城市边权重分布统计"
+        description_en: "Edge weight distribution statistics for this city"
+      - metric: feedback_volume
+        description_zh: "该城市的反馈数据量"
+        description_en: "Feedback data volume for this city"
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 6.5  Graph Health Metrics
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+graph_health:
+  description_zh: "图健康度监控指标与告警规则"
+  description_en: "Graph health monitoring metrics and alert rules"
+
+  metrics:
+    edge_coverage:
+      description_zh: "拥有完整图路径的地点百分比（Place→Atmosphere→Emotion→Need→Scene）"
+      description_en: "Percentage of places with complete graph paths (Place→Atmosphere→Emotion→Need→Scene)"
+      healthy: ">= 70%"
+      warning: "50% - 70%"
+      critical: "< 50%"
+      measurement_zh: "遍历所有 place，检查是否存在完整5层路径"
+      measurement_en: "Traverse all places, check if complete 5-level path exists"
+
+    weight_distribution_balance:
+      description_zh: "氛围组分布的 Herfindahl 指数——衡量边权重多样性"
+      description_en: "Herfindahl index of atmosphere group distribution — measures weight diversity"
+      formula: "HHI = sum((group_weight_i / total_weight)^2)"
+      formula_latex: "HHI = \\sum_{i} \\left(\\frac{w_i}{W_{total}}\\right)^2"
+      healthy: "<= 0.25"
+      healthy_description_zh: "多样性好，无单一氛围组主导"
+      healthy_description_en: "Diverse, no single atmosphere group dominates"
+      warning: "0.25 - 0.40"
+      warning_description_zh: "开始集中，需关注"
+      warning_description_en: "Concentration emerging, monitor closely"
+      critical: "> 0.40"
+      critical_description_zh: "被单一氛围组主导，推荐多样性不足"
+      critical_description_en: "Dominated by single atmosphere group, insufficient recommendation diversity"
+
+    stale_edge_ratio:
+      description_zh: "权重低于0.1的边百分比"
+      description_en: "Percentage of edges with weight below 0.1"
+      threshold: 0.10
+      healthy: "< 10%"
+      warning: "10% - 25%"
+      critical: "> 25%"
+
+    feedback_coverage:
+      description_zh: "有反馈数据的边（非纯 seed）百分比"
+      description_en: "Percentage of edges with feedback data vs seed-only"
+      healthy: ">= 50%"
+      warning: "30% - 50%"
+      critical: "< 30%"
+
+  monitoring_frequency:
+    daily:
+      - edge_coverage
+      - stale_edge_ratio
+    weekly:
+      - weight_distribution_balance
+      - feedback_coverage
+
+  alert_actions:
+    edge_coverage_critical:
+      severity: "critical"
+      action_zh: "记录告警日志，列出缺失完整图路径的地点清单"
+      action_en: "Log alert with list of places missing complete graph paths"
+      payload_fields: [missing_place_ids, total_places, coverage_percentage]
+
+    weight_distribution_critical:
+      severity: "critical"
+      action_zh: "记录告警日志，识别主导氛围组"
+      action_en: "Log alert identifying dominant atmosphere group"
+      payload_fields: [dominant_group, hhi_value, group_weight_percentages]
+
+    stale_ratio_critical:
+      severity: "critical"
+      action_zh: "记录告警日志，列出 stale 边的数量和清单"
+      action_en: "Log alert with count and list of stale edges"
+      payload_fields: [stale_count, total_edges, stale_ratio, sample_stale_edge_ids]
+
+    feedback_coverage_critical:
+      severity: "critical"
+      action_zh: "记录告警日志，识别仅含 seed 数据的边"
+      action_en: "Log alert identifying seed-only edges"
+      payload_fields: [seed_only_count, total_edges, feedback_ratio, sample_seed_only_edge_ids]

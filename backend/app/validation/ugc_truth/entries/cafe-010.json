@@ -1,0 +1,19 @@
+{
+  "poi_id": "cafe-010",
+  "poi_name": "森林咖啡",
+  "poi_category": "cafe",
+  "reviews": [
+    "被绿植包围的感觉很好",
+    "空气清新",
+    "很安静很有自然感",
+    "适合冥想和放松"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.85,
+    "crowd_score": 0.25,
+    "wait_risk": 0.2,
+    "solo_friendly": 0.8,
+    "date_friendly": 0.55,
+    "recovery_value": 0.9
+  }
+}

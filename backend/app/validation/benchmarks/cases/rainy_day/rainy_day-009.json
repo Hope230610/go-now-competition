@@ -1,0 +1,19 @@
+{
+  "id": "RAINY_DAY-009",
+  "scene_type": "rainy_day",
+  "user_input": "雨天带孩子去博物馆",
+  "emotion_tag": "educational",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 100,
+    "duration_minutes": 150,
+    "weather": "rainy",
+    "companions": "family"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "museum"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

@@ -1,0 +1,43 @@
+# Go Now — Emotion Space Vocabulary
+# 情绪空间维度定义，镜像 CognitiveResolver 输出
+# schema_version: emotion_space_vocabulary_v1
+
+schema_version: "emotion_space_vocabulary_v1"
+
+dimensions:
+  stimulation:
+    values: [quiet, calm, moderate, vibrant]
+    ordering: [quiet, calm, moderate, vibrant]
+    cognitive_mirror: stimulation_tolerance
+    description: "环境刺激水平"
+
+  social_pressure:
+    values: [solo_friendly, low, mixed, social, crowded]
+    ordering: [solo_friendly, low, mixed, social, crowded]
+    cognitive_mirror: social_tolerance
+    description: "社交压力水平"
+
+  recovery_alignment:
+    values: [draining, neutral, restoring]
+    ordering: [draining, neutral, restoring]
+    cognitive_mirror: recovery_need
+    description: "恢复对齐度"
+
+  decision_weight:
+    values: [zero_effort, low, medium, planning]
+    ordering: [zero_effort, low, medium, planning]
+    cognitive_mirror: decision_tolerance
+    description: "决策负担"
+
+  physical_demand:
+    values: [sedentary, light, active]
+    ordering: [sedentary, light, active]
+    cognitive_mirror: movement_capacity
+    description: "体力需求"
+
+required_dimensions:
+  - stimulation
+  - social_pressure
+  - recovery_alignment
+  - decision_weight
+  - physical_demand

@@ -1,0 +1,12 @@
+{
+  "name": "现在就出发 | Go Now",
+  "description": "AI 情绪化出行决策助手，基于即时情绪与状态，助你低压力完成本地出行决策。",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "AI-powered emotion analysis",
+    "Smart route planning",
+    "Behavioral motivation"
+  ]
+}

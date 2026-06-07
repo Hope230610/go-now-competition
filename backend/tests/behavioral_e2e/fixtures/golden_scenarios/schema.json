@@ -1,0 +1,138 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Golden Emotional Scenario",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "version",
+    "input",
+    "emotion_analysis_constraints",
+    "recommendation_constraints",
+    "motivation_constraints"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "input": {
+      "type": "object",
+      "required": [
+        "text",
+        "primary_emotion",
+        "intensity",
+        "valence",
+        "arousal"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "primary_emotion": {
+          "type": "string"
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "valence": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "arousal": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "emotion_analysis_constraints": {
+      "type": "object",
+      "properties": {
+        "compatible_emotions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "incompatible_emotions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "intensity_tolerance": {
+          "type": "number",
+          "default": 0.3
+        },
+        "min_confidence": {
+          "type": "number",
+          "default": 0.6
+        }
+      }
+    },
+    "recommendation_constraints": {
+      "type": "object",
+      "properties": {
+        "compatible_archetypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "incompatible_archetypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max_arousal": {
+          "type": "number"
+        },
+        "min_valence": {
+          "type": "number"
+        },
+        "max_valence": {
+          "type": "number"
+        },
+        "max_pressure": {
+          "type": "number",
+          "default": 0.3
+        }
+      }
+    },
+    "motivation_constraints": {
+      "type": "object",
+      "properties": {
+        "max_pressure": {
+          "type": "number",
+          "default": 0.2
+        },
+        "min_warmth": {
+          "type": "number",
+          "default": 0.7
+        },
+        "min_empathy": {
+          "type": "number",
+          "default": 0.6
+        },
+        "forbidden_patterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "DATE_NIGHT-001",
+  "scene_type": "date_night",
+  "user_input": "和对象约会，想找浪漫的地方",
+  "emotion_tag": "romantic",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 300,
+    "duration_minutes": 240,
+    "companions": "couple"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "restaurant",
+      "park"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

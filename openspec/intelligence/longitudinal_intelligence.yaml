@@ -1,0 +1,1090 @@
+# Go Now — Longitudinal Intelligence Layer
+# 纵向智能层：概念级学习信号契约、本体演化流水线、学习速率治理与可逆性契约
+# schema_version: longitudinal_intelligence_v1
+#
+# 关联规范:
+#   - openspec/emotion/compound_emotion_rules.yaml   (复合情绪发现规则)
+#   - openspec/recommendation/archetypes/scene_lifecycle.yaml (场景生命周期)
+#   - openspec/emotion_space/edge_weight_contract.yaml (边权重更新契约)
+#   - openspec/emotion/emotion_hierarchy.yaml (三层情绪层级)
+#
+# 本规范是知识层契约 — 描述信号定义、治理规则与演化策略。
+# 不设计新的服务或运行时组件。
+
+schema_version: "longitudinal_intelligence_v1"
+
+metadata:
+  description: "纵向智能层：将信号级学习升级为概念级学习，支持本体结构的自主发现与安全演化"
+  description_en: "Longitudinal Intelligence Layer: upgrades signal-level learning to concept-level, enabling safe autonomous ontology evolution"
+  scope: "knowledge_layer_specification"
+  dependencies:
+    - "compound_emotion_rules.yaml"
+    - "scene_lifecycle.yaml"
+    - "edge_weight_contract.yaml"
+    - "emotion_hierarchy.yaml"
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Section 1: Learning Signal Contract / 学习信号契约 (Task 9.1)
+# ════════════════════════════════════════════════════════════════════════════
+
+learning_signal_schema:
+  description: "概念级学习信号的正式契约定义"
+  description_en: "Formal contract for concept-level learning signals"
+
+  signal_fields:
+    signal_id:
+      type: string
+      format: "lil_{signal_type}_{hash8}"
+      example: "lil_new_sub_emotion_a3f7b2c1"
+      description_zh: "信号唯一标识，含类型前缀与 8 位哈希"
+      description_en: "Unique signal identifier with type prefix and 8-char hash"
+
+    signal_type:
+      type: enum
+      values:
+        - id: new_sub_emotion
+          label_zh: "新子情绪"
+          label_en: "New Sub-Emotion"
+          description_zh: "现有基础情绪下尚未定义的子情绪模式"
+          description_en: "Sub-emotion pattern under existing base emotion not yet defined"
+        - id: new_compound_emotion
+          label_zh: "新复合情绪"
+          label_en: "New Compound Emotion"
+          description_zh: "两种基础/子情绪共现形成的新复合情绪"
+          description_en: "New compound emotion from co-occurring base/sub emotions"
+        - id: new_need_relationship
+          label_zh: "新需求关系"
+          label_en: "New Need Relationship"
+          description_zh: "情绪-需求或需求-场景间尚未建模的关系"
+          description_en: "Unmodeled emotion-need or need-scene relationship"
+        - id: new_scene_type
+          label_zh: "新场景类型"
+          label_en: "New Scene Type"
+          description_zh: "地点聚类形成的新场景原型"
+          description_en: "New scene archetype from place clustering"
+        - id: new_atmosphere_type
+          label_zh: "新氛围类型"
+          label_en: "New Atmosphere Type"
+          description_zh: "尚未归类的氛围标签或氛围组"
+          description_en: "Unclassified atmosphere tag or atmosphere group"
+        - id: graph_weight_evolution
+          label_zh: "图权重演化"
+          label_en: "Graph Weight Evolution"
+          description_zh: "现有图边权重的结构性变化趋势"
+          description_en: "Structural trend in existing graph edge weights"
+        - id: scene_parameter_evolution
+          label_zh: "场景参数演化"
+          label_en: "Scene Parameter Evolution"
+          description_zh: "场景维度或氛围需求的参数漂移"
+          description_en: "Drift in scene dimension or atmosphere requirement parameters"
+
+    source:
+      type: enum
+      values:
+        - id: outcome_analysis
+          label_zh: "结果分析"
+          label_en: "Outcome Analysis"
+          description_zh: "从结果评分中发现持续优于基线的实体对"
+          description_en: "Discovery of entity pairs consistently outperforming baseline from outcome scores"
+          detection_criteria:
+            description_zh: "实体对 (entity_A, entity_B) 的结果分持续高于基线 ≥ 0.15"
+            description_en: "Entity pair (entity_A, entity_B) outcome consistently ≥ 0.15 above baseline"
+            min_sessions: 50
+            min_outcome_delta: 0.15
+            consistency_window_days: 60
+            source_system: "outcome_evaluator.py / emotion_outcome_scorer.py"
+
+        - id: behavioral_clustering
+          label_zh: "行为聚类"
+          label_en: "Behavioral Clustering"
+          description_zh: "用户行为聚类发现不匹配现有原型的行为签名"
+          description_en: "User behavioral clusters with signatures not matching existing archetypes"
+          detection_criteria:
+            description_zh: "≥ 20 个用户的行为签名形成独立聚类，且与所有现有原型亲和度 < 0.6"
+            description_en: "≥ 20 users with behavioral signature forming independent cluster, affinity to all existing archetypes < 0.6"
+            min_cluster_size: 20
+            max_existing_archetype_affinity: 0.6
+            analysis_frequency: "monthly"
+            source_system: "longitudinal_profile_composer.py / cross_timescale_checker.py"
+
+        - id: co_occurrence_detection
+          label_zh: "共现检测"
+          label_en: "Co-occurrence Detection"
+          description_zh: "两个实体在行为会话中共现超过阈值"
+          description_en: "Two entities co-occurring in behavioral sessions above threshold"
+          detection_criteria:
+            description_zh: "N ≥ 100 个会话，共现率 ≥ 15%"
+            description_en: "N ≥ 100 sessions, co-occurrence rate ≥ 15%"
+            min_sessions: 100
+            min_rate: 0.15
+            analysis_frequency: "weekly_batch"
+            source_system: "compound_emotion_rules.yaml co_occurrence_threshold"
+
+        - id: feedback_aggregation
+          label_zh: "反馈聚合"
+          label_en: "Feedback Aggregation"
+          description_zh: "用户显式信号表明缺失实体或关系"
+          description_en: "Explicit user signals suggesting missing entity or relationship"
+          detection_criteria:
+            description_zh: "≥ 30 条独立用户反馈指向同一缺失维度或场景"
+            description_en: "≥ 30 independent user feedbacks pointing to same missing dimension or scene"
+            min_feedback_count: 30
+            feedback_types:
+              - "recommendation_feedback: 'this doesn't match what I need'"
+              - "scene_suggestion: explicit scene request"
+              - "emotion_label_override: user corrects emotion label"
+            source_system: "recommendation_feedback.py / feedback_aggregator.py"
+
+    proposed_change:
+      type: object
+      description_zh: "信号提议的本体变更的结构化描述"
+      description_en: "Structured description of the proposed ontology change"
+      fields:
+        target_ontology:
+          type: enum
+          values: [emotion_hierarchy, scene_archetypes, atmosphere_vocabulary, need_graph, scene_parameters]
+          description_zh: "目标本体模块"
+          description_en: "Target ontology module"
+        change_type:
+          type: enum
+          values: [addition, modification, reclassification, deprecation]
+          description_zh: "变更类型"
+          description_en: "Change type"
+        entity_definition:
+          type: object
+          description_zh: "新实体的完整定义（仅 addition 类型）"
+          description_en: "Full definition of new entity (addition type only)"
+        affected_entities:
+          type: list
+          description_zh: "将受影响的现有实体 ID 列表"
+          description_en: "List of existing entity IDs that would be affected"
+
+    confidence:
+      type: float
+      range: [0.0, 1.0]
+      description_zh: "基于证据强度的置信度"
+      description_en: "Confidence based on evidence strength"
+      computation: |
+        confidence = min(1.0,
+          observation_scaling(evidence_count)
+          × consistency_bonus(consistency_ratio)
+          × duration_bonus(observation_period_days)
+        )
+      factors:
+        - factor: observation_scaling
+          formula: "1 - e^(-0.01 * evidence_count)"
+          description_zh: "观察次数的饱和曲线（复用 edge_weight_contract 的 observation_count_scaling 模型）"
+          description_en: "Observation count saturation curve (mirrors edge_weight_contract observation_count_scaling)"
+        - factor: consistency_bonus
+          formula: "0.8 + 0.2 * consistency_ratio"
+          range: [0.8, 1.0]
+          description_zh: "方向一致性奖励"
+          description_en: "Direction consistency bonus"
+        - factor: duration_bonus
+          formula: "0.9 + 0.1 * min(1.0, observation_period_days / 180)"
+          range: [0.9, 1.0]
+          description_zh: "观察时长奖励（180 天饱和）"
+          description_en: "Observation duration bonus (saturates at 180 days)"
+
+    supporting_evidence_count:
+      type: integer
+      minimum: 0
+      description_zh: "支持此信号的会话/结果数量"
+      description_en: "Number of sessions/outcomes supporting this signal"
+
+    observation_period_days:
+      type: integer
+      minimum: 0
+      description_zh: "该模式被持续观察的天数"
+      description_en: "Days this pattern has been continuously observed"
+
+    expected_impact:
+      type: object
+      description_zh: "实施后预期的推荐质量改善估计"
+      description_en: "Estimated recommendation quality improvement if implemented"
+      fields:
+        quality_delta_estimate:
+          type: float
+          range: [0.0, 0.5]
+          description_zh: "预期结果分改善幅度"
+          description_en: "Expected outcome score improvement"
+        affected_user_percentage:
+          type: float
+          range: [0.0, 1.0]
+          description_zh: "受影响用户百分比估计"
+          description_en: "Estimated percentage of affected users"
+        confidence_in_estimate:
+          type: float
+          range: [0.0, 1.0]
+          description_zh: "对该影响估计本身的置信度"
+          description_en: "Confidence in this impact estimate itself"
+
+    risk_assessment:
+      type: object
+      description_zh: "实施错误时的潜在负面影响"
+      description_en: "Potential negative impacts if implemented incorrectly"
+      fields:
+        regression_risk:
+          type: enum
+          values: [low, medium, high, critical]
+          description_zh: "回归风险等级"
+          description_en: "Regression risk level"
+        blast_radius:
+          type: enum
+          values: [isolated, segment, cross_segment, system_wide]
+          description_zh: "影响范围"
+          description_en: "Blast radius of incorrect implementation"
+        reversibility:
+          type: enum
+          values: [trivial, moderate, complex, irreversible]
+          description_zh: "可逆性等级"
+          description_en: "Reversibility level"
+        safety_implications:
+          type: boolean
+          description_zh: "是否涉及安全相关实体（危机检测、干预策略）"
+          description_en: "Whether safety-related entities are involved (crisis detection, intervention strategies)"
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Section 2: Evolution Pipeline / 本体演化流水线 (Task 9.2)
+# ════════════════════════════════════════════════════════════════════════════
+
+evolution_pipeline:
+  description: "从信号发现到本体变更的正式五阶段流水线"
+  description_en: "Formal 5-phase pipeline from signal discovery to ontology change"
+
+  # ──────────────────────────────────────────────────────────────────────
+  # Phase 定义
+  # ──────────────────────────────────────────────────────────────────────
+
+  phases:
+
+    - phase: observation
+      label_zh: "观察期"
+      label_en: "Observation"
+      duration_days: 90
+      description_zh: "信号被记录，候选实体被追踪，对系统无任何影响"
+      description_en: "Signal logged, candidate entity tracked, zero system impact"
+      visibility: "internal_log_only"
+      system_impact: "none"
+      actions:
+        - "记录信号来源、频率、置信度"
+        - "追踪候选实体在数据中的出现模式"
+        - "计算与现有实体的关系矩阵"
+        - "不参与任何推荐或评分逻辑"
+      entry_requirements:
+        min_evidence: 100
+        min_confidence: 0.5
+        notes_zh: "证据不足的信号被丢弃并记录原因"
+        notes_en: "Signals with insufficient evidence are discarded with reason logged"
+      exit_criteria:
+        success: "信号置信度 ≥ 0.5 且持续 90 天未消退"
+        failure: "信号在观察期内证据增长停滞（连续 30 天无新增证据）"
+        failure_action: "归档信号，保留数据供未来参考"
+
+    - phase: shadow
+      label_zh: "影子期"
+      label_en: "Shadow"
+      duration_days: 60
+      description_zh: "候选实体在后台计算并记录，与现有本体并行运行，但不参与推荐"
+      description_en: "Candidate entity computed and logged alongside existing ontology, NOT used in recommendations"
+      visibility: "internal_shadow_compute"
+      system_impact: "logging_only"
+      actions:
+        - "并行运行现有本体和候选实体的评分逻辑"
+        - "记录候选实体 vs 实体的推荐质量对比"
+        - "收集影子期会话的结果数据"
+        - "不向用户展示任何候选实体相关的推荐"
+      entry_requirements:
+        min_evidence: 200
+        min_shadow_sessions: 200
+        confidence: "≥ 0.5 (继承自 observation)"
+        notes_zh: "影子期要求的证据量高于观察期退出标准，确保信号持续增强"
+        notes_en: "Shadow entry requires more evidence than observation exit, ensuring signal is strengthening"
+      exit_criteria:
+        success: "影子期推荐质量改善 ≥ 0.05（相对控制组）"
+        failure: "影子期推荐质量改善 < 0.05 或质量下降"
+        failure_action: "降级回观察期或归档"
+
+    - phase: validation
+      label_zh: "验证期"
+      label_en: "Validation"
+      description_zh: "若影子期显示推荐相关性改善 ≥ 0.10（相对控制组），则进入验证期"
+      description_en: "If shadow period shows ≥ 0.10 improvement in recommendation relevance vs control, advance"
+      visibility: "controlled_rollout"
+      system_impact: "limited_active_use"
+      actions:
+        - "在受控用户群中激活候选实体"
+        - "持续监控推荐质量、用户满意度、相关实体回归指标"
+        - "收集显式用户反馈"
+      entry_requirements:
+        min_validation_sessions: 500
+        quality_delta: "≥ 0.10 (shadow vs control)"
+        notes_zh: "验证期的质量门槛高于影子期退出标准"
+        notes_en: "Validation quality gate is higher than shadow exit threshold"
+      exit_criteria:
+        success: "验证期质量持续 ≥ 0.10 改善，且无相关实体回归"
+        failure: "质量改善 < 0.10 或检测到相关实体回归"
+        failure_action: "降级回影子期或归档"
+
+    - phase: promotion
+      label_zh: "晋升期"
+      label_en: "Promotion"
+      description_zh: "候选成为活跃本体外围实体，参与所有用户推荐"
+      description_en: "Candidate becomes active in ontology periphery, participates in all-user recommendations"
+      visibility: "all_users"
+      system_impact: "full_active"
+      actions:
+        - "纳入推荐评分逻辑"
+        - "纳入情绪识别/场景匹配的候选集"
+        - "持续监控结果质量与稳定性"
+        - "关联实体行为监控（回归检测）"
+      entry_requirements:
+        min_active_sessions: 500
+        quality_delta: "≥ 0.15"
+        no_regression_in_related_entities: true
+        notes_zh: "晋升要求最严格的质量门槛且禁止相关实体回归"
+        notes_en: "Promotion requires strictest quality gate with zero regression in related entities"
+      exit_criteria:
+        success: "≥ 6 个月活跃使用且质量持续稳定"
+        failure: "质量低于基线持续 30 天（触发自动降级流程）"
+        failure_action: "进入警告→缓刑→降级流程（见 reversibility 节）"
+
+    - phase: core
+      label_zh: "核心晋升"
+      label_en: "Core Promotion"
+      duration_days: null
+      description_zh: "经 ≥ 6 个月活跃使用且质量持续稳定后，提议晋升为核心本体。需人工审批。"
+      description_en: "After ≥ 6 months active use with consistent performance, proposed for core. Requires human review."
+      visibility: "system_default"
+      system_impact: "foundational"
+      is_optional: true
+      actions:
+        - "更新本体 YAML 定义文件（emotion_hierarchy.yaml / scene_lifecycle.yaml 等）"
+        - "重新计算本体关系矩阵"
+        - "纳入种子数据集"
+        - "更新所有依赖该本体的下游规范"
+      entry_requirements:
+        active_months: "≥ 6"
+        quality_delta: "≥ 0.15 (持续)"
+        human_approval: true
+        notes_zh: "核心晋升是唯一的强制人工审批节点"
+        notes_en: "Core promotion is the only mandatory human-approval checkpoint"
+      exit_criteria:
+        success: "人工审批通过，YAML 更新提交"
+        failure: "人工审批拒绝（附带拒绝理由）"
+        failure_action: "保持 promotion 状态，6 个月后可重新提议"
+
+  # ──────────────────────────────────────────────────────────────────────
+  # 阶段转换条件
+  # ──────────────────────────────────────────────────────────────────────
+
+  phase_transitions:
+    - transition: observation_to_shadow
+      from: observation
+      to: shadow
+      trigger_zh: "观察期满且信号置信度达标"
+      trigger_en: "Observation period elapsed and signal confidence meets threshold"
+      condition: "observation_period_days >= 90 AND confidence >= 0.5 AND evidence_count >= 100"
+
+    - transition: shadow_to_validation
+      from: shadow
+      to: validation
+      trigger_zh: "影子期质量改善达标"
+      trigger_en: "Shadow quality improvement meets threshold"
+      condition: "shadow_sessions >= 200 AND quality_delta >= 0.05"
+
+    - transition: shadow_to_observation
+      from: shadow
+      to: observation
+      trigger_zh: "影子期质量改善未达标但信号仍存在"
+      trigger_en: "Shadow quality below threshold but signal persists"
+      condition: "quality_delta < 0.05 AND quality_delta >= 0.0"
+      notes_zh: "降级回观察期继续收集数据"
+      notes_en: "Demoted to observation for continued data collection"
+
+    - transition: shadow_to_archived
+      from: shadow
+      to: archived
+      trigger_zh: "影子期质量下降或信号消退"
+      trigger_en: "Shadow quality negative or signal fading"
+      condition: "quality_delta < 0.0 OR evidence_growth_stagnant_30d"
+
+    - transition: validation_to_promotion
+      from: validation
+      to: promotion
+      trigger_zh: "验证期质量持续达标且无回归"
+      trigger_en: "Validation quality sustained and no regression"
+      condition: "validation_sessions >= 500 AND quality_delta >= 0.10 AND no_regression_in_related"
+
+    - transition: validation_to_shadow
+      from: validation
+      to: shadow
+      trigger_zh: "验证期质量未达标"
+      trigger_en: "Validation quality below threshold"
+      condition: "quality_delta < 0.10"
+
+    - transition: promotion_to_core
+      from: promotion
+      to: core
+      trigger_zh: "活跃使用 ≥ 6 个月且质量稳定"
+      trigger_en: "≥ 6 months active with stable quality"
+      condition: "active_months >= 6 AND quality_delta >= 0.15 AND human_approval = true"
+
+    - transition: promotion_to_warning
+      from: promotion
+      to: warning
+      trigger_zh: "质量低于基线持续 7 天"
+      trigger_en: "Quality below baseline for 7 consecutive days"
+      condition: "quality_below_baseline_days >= 7"
+      notes_zh: "触发自动降级流程（见 reversibility 节）"
+      notes_en: "Triggers auto-demotion flow (see reversibility section)"
+
+  # ──────────────────────────────────────────────────────────────────────
+  # 实体类型特定规则
+  # ──────────────────────────────────────────────────────────────────────
+
+  entity_type_specific_rules:
+    new_sub_emotion:
+      description_zh: "新子情绪必须通过父情绪验证，且认知维度完整"
+      description_en: "New sub-emotions require parent emotion validation and cognitive dimension completeness"
+      requirements:
+        - rule: parent_validation
+          description_zh: "必须明确指定父情绪 ID，且父情绪处于 active 或 core 状态"
+          description_en: "Must specify parent emotion ID; parent must be in active or core state"
+          validation: "parent_id exists in emotion_hierarchy.yaml AND parent.status IN [active, core]"
+        - rule: cognitive_completeness
+          description_zh: "认知属性覆盖度 ≥ 80%（继承父属性 + 显式覆写 ≥ 6 个维度）"
+          description_en: "Cognitive attribute coverage ≥ 80% (inherited + explicit overrides >= 6 dimensions)"
+          min_dimension_coverage: 0.8
+          reference_schema: "emotion_hierarchy.yaml cognitive_profile"
+        - rule: uniqueness
+          description_zh: "与同父情绪下其他子情绪的亲和度 < 0.7"
+          description_en: "Affinity to sibling sub-emotions under same parent must be < 0.7"
+          max_sibling_affinity: 0.7
+        - rule: label_validation
+          description_zh: "必须提供 ≥ 3 个中文标签和 ≥ 2 个英文标签"
+          description_en: "Must provide ≥ 3 Chinese labels and ≥ 2 English labels"
+          min_zh_labels: 3
+          min_en_labels: 2
+
+    new_compound_emotion:
+      description_zh: "新复合情绪必须有组件情绪共现数据和混合档案验证"
+      description_en: "New compound emotions require component co-occurrence data and blended profile validation"
+      requirements:
+        - rule: component_co_occurrence
+          description_zh: "两种组件情绪的共现必须满足 compound_emotion_rules.yaml 的阈值"
+          description_en: "Component co-occurrence must meet compound_emotion_rules.yaml thresholds"
+          reference: "compound_emotion_rules.yaml → co_occurrence_threshold"
+          min_sessions: 100
+          min_rate: 0.15
+        - rule: blended_profile
+          description_zh: "混合认知档案必须与组件情绪有 ≥ 0.3 但 < 0.9 的差异度"
+          description_en: "Blended profile must differ ≥ 0.3 but < 0.9 from each component"
+          min_distance_from_components: 0.3
+          max_distance_from_components: 0.9
+          rationale_zh: "差异太小则无存在意义，太大则可能不是这两种情绪的复合"
+          rationale_en: "Too small = redundant, too large = likely not a compound of these two"
+        - rule: lifecycle_adherence
+          description_zh: "必须遵循 compound_emotion_rules.yaml 中的生命周期阶段"
+          description_en: "Must follow lifecycle stages defined in compound_emotion_rules.yaml"
+          reference: "compound_emotion_rules.yaml → lifecycle → stages"
+
+    new_scene_type:
+      description_zh: "新场景类型必须有地点聚类支持和结果一致性"
+      description_en: "New scene types require place cluster support and outcome consistency"
+      requirements:
+        - rule: place_cluster
+          description_zh: "聚类 ≥ 20 个地点，且与现有场景亲和度 < 0.6"
+          description_en: "Cluster of ≥ 20 places, with affinity to all existing scenes < 0.6"
+          reference: "scene_lifecycle.yaml → scene_discovery → clustering_criteria"
+          min_cluster_size: 20
+          max_existing_scene_affinity: 0.6
+        - rule: outcome_consistency
+          description_zh: "聚类内结果标准差 < 0.3"
+          description_en: "Outcome standard deviation within cluster < 0.3"
+          max_std_dev: 0.3
+        - rule: dimension_completeness
+          description_zh: "5 个维度中至少 3 个已指定"
+          description_en: "At least 3 of 5 dimensions specified"
+          min_dimensions: 3
+        - rule: cross_city_validation
+          description_zh: "若为通用场景，需在 ≥ 2 个城市有数据支持"
+          description_en: "If universal scene, must have data support in ≥ 2 cities"
+          min_cities: 2
+          notes_zh: "城市独有场景仅需该城市数据（见 scene_lifecycle.yaml → city_specific_scene）"
+          notes_en: "City-specific scenes only need that city's data (see scene_lifecycle.yaml → city_specific_scene)"
+
+    new_need_relationship:
+      description_zh: "新需求关系必须有跨需求结果相关性数据"
+      description_en: "New need relationships require cross-need outcome correlation data"
+      requirements:
+        - rule: outcome_correlation
+          description_zh: "两个需求维度间的结果相关性持续 > 0.3"
+          description_en: "Outcome correlation between two need dimensions consistently > 0.3"
+          min_correlation: 0.3
+          consistency_window_days: 60
+        - rule: independence
+          description_zh: "新关系不得与现有关系完全重复（相关性 > 0.95 视为重复）"
+          description_en: "New relationship must not fully duplicate existing one (correlation > 0.95 = duplicate)"
+          max_duplicate_correlation: 0.95
+        - rule: bidirectional_validation
+          description_zh: "双向关系需分别验证（A→B 和 B→A 可能有不同的强度）"
+          description_en: "Bidirectional relationships validated separately (A→B and B→A may differ in strength)"
+
+    graph_weight_evolution:
+      description_zh: "图权重演化由 edge_weight_contract.yaml 治理，本层仅监控趋势"
+      description_en: "Graph weight evolution governed by edge_weight_contract.yaml; this layer monitors trends only"
+      requirements:
+        - rule: contract_adherence
+          description_zh: "所有权重变更必须符合 edge_weight_contract.yaml 的 update_rules"
+          description_en: "All weight changes must comply with edge_weight_contract.yaml update_rules"
+          reference: "edge_weight_contract.yaml → update_rules"
+          per_cycle_max_delta: 0.10
+        - rule: trend_detection
+          description_zh: "本层检测结构性趋势（非单次变更），如某边持续 6 个月向同一方向移动"
+          description_en: "This layer detects structural trends (not single changes), e.g., an edge moving same direction for 6 months"
+          trend_window_months: 6
+          min_direction_consistency: 0.8
+
+    scene_parameter_evolution:
+      description_zh: "场景参数演化由 scene_lifecycle.yaml 的演化反馈循环治理"
+      description_en: "Scene parameter evolution governed by scene_lifecycle.yaml evolution_feedback_loop"
+      requirements:
+        - rule: lifecycle_adherence
+          description_zh: "参数变更必须遵循 scene_lifecycle.yaml → evolution_feedback_loop 的调整边界"
+          description_en: "Parameter changes must follow scene_lifecycle.yaml → evolution_feedback_loop adjustment bounds"
+          reference: "scene_lifecycle.yaml → evolution_feedback_loop → adjustment_bounds"
+          max_delta_per_parameter: 0.05
+          max_parameters_adjusted_per_cycle: 5
+        - rule: drift_monitoring
+          description_zh: "本层监控累积漂移，6 个月累积变化上限 ±0.15"
+          description_en: "This layer monitors cumulative drift; 6-month cumulative change capped at ±0.15"
+          cumulative_cap_6m: 0.15
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Section 3: Learning Governance / 学习速率治理 (Task 9.3)
+# ════════════════════════════════════════════════════════════════════════════
+
+learning_governance:
+  description: "概念级学习的速率限制和安全边界"
+  description_en: "Rate limits and safety bounds for concept-level learning"
+
+  # ──────────────────────────────────────────────────────────────────────
+  # 速率限制
+  # ──────────────────────────────────────────────────────────────────────
+
+  rate_limits:
+    description_zh: "控制本体变更速率的硬性限制"
+    description_en: "Hard limits controlling ontology change rate"
+
+    max_new_concepts_per_ontology_per_quarter:
+      value: 2
+      description_zh: "每个本体模块每季度最多新增 2 个概念"
+      description_en: "Maximum 2 new concepts per ontology module per quarter"
+      applies_to:
+        - emotion_hierarchy
+        - scene_archetypes
+        - atmosphere_vocabulary
+        - need_graph
+      notes_zh: "graph_weight_evolution 和 scene_parameter_evolution 不计入此限制（它们修改现有实体，不新增）"
+      notes_en: "graph_weight_evolution and scene_parameter_evolution exempt (they modify, not add)"
+
+    max_entity_reclassification_per_promotion:
+      ratio: 0.10
+      description_zh: "单次晋升最多重新分类 10% 的同本体现有实体"
+      description_en: "Maximum 10% of existing entities in same ontology can be reclassified per promotion"
+      example_zh: "若情绪层级有 31 个实体（7 base + 24 sub），单次晋升最多影响 3 个现有实体的分类"
+      example_en: "If emotion hierarchy has 31 entities (7 base + 24 sub), max 3 existing entities reclassified per promotion"
+
+    max_graph_weight_change_per_month:
+      delta: 0.05
+      direction: "positive_or_negative"
+      description_zh: "每条边每月最多变化 ±0.05"
+      description_en: "Maximum ±0.05 change per edge per month"
+      reference: "edge_weight_contract.yaml → temporal_decay（确保权重变化与衰减模型一致）"
+
+    max_scene_parameter_change_per_month:
+      delta: 0.05
+      direction: "positive_or_negative"
+      description_zh: "每个场景参数每月最多变化 ±0.05"
+      description_en: "Maximum ±0.05 change per scene parameter per month"
+      reference: "scene_lifecycle.yaml → evolution_feedback_loop → adjustment_bounds"
+
+  # ──────────────────────────────────────────────────────────────────────
+  # 漂移检测
+  # ──────────────────────────────────────────────────────────────────────
+
+  drift_detection:
+    description_zh: "监控本体整体稳定性，防止过快变化导致系统失稳"
+    description_en: "Monitor overall ontology stability to prevent destabilization from rapid change"
+
+    ontology_stability_score:
+      formula: "1.0 - (changes_in_last_90_days / total_entities)"
+      formula_zh: "1.0 - (过去 90 天变更的实体数 / 本体总实体数)"
+      formula_en: "1.0 - (entities changed in last 90 days / total entities in ontology)"
+      range: [0.0, 1.0]
+      computation_details:
+        changes_in_last_90_days_zh: "过去 90 天内状态发生过任何转换的实体计数（每个实体只计一次，无论转换次数）"
+        changes_in_last_90_days_en: "Count of entities that underwent any state transition in last 90 days (each entity counted once regardless of transition count)"
+        total_entities_zh: "本体中所有实体的计数（含 active、shadow、observation 状态，不含 archived）"
+        total_entities_en: "Count of all entities in ontology (including active, shadow, observation; excluding archived)"
+
+    threshold:
+      min_stability_score: 0.85
+      description_zh: "稳定性分数必须 ≥ 0.85（即过去 90 天最多 15% 的实体发生变更）"
+      description_en: "Stability score must remain ≥ 0.85 (at most 15% of entities changed in 90 days)"
+
+    breach_response:
+      description_zh: "稳定性跌破阈值时的响应"
+      description_en: "Response when stability drops below threshold"
+      trigger: "stability_score < 0.85"
+      actions:
+        - action: pause_new_promotions
+          description_zh: "暂停所有新的晋升操作"
+          description_en: "Pause all new promotions"
+          scope: "all ontologies"
+        - action: continue_observation_shadow
+          description_zh: "观察期和影子期不受影响，继续运行"
+          description_en: "Observation and shadow phases continue unaffected"
+        - action: log_incident
+          description_zh: "记录稳定性事件，含触发原因和影响实体清单"
+          description_en: "Log stability incident with trigger cause and affected entity list"
+      recovery:
+        condition: "stability_score >= 0.85 持续 30 天"
+        condition_zh: "稳定性分数恢复至 ≥ 0.85 且持续 30 天"
+        condition_en: "Stability score recovers to ≥ 0.85 for 30 consecutive days"
+        action: "自动解除暂停"
+
+  # ──────────────────────────────────────────────────────────────────────
+  # 质量门
+  # ──────────────────────────────────────────────────────────────────────
+
+  quality_gates:
+    description_zh: "每次晋升必须通过的质量门槛"
+    description_en: "Quality gates that every promotion must pass"
+
+    per_promotion_gates:
+      - gate: outcome_improvement
+        threshold: 0.15
+        metric: "推荐结果分改善（相对控制组）"
+        metric_en: "Recommendation outcome score improvement vs control"
+        description_zh: "候选实体的结果改善必须 ≥ 0.15"
+        description_en: "Candidate entity outcome improvement must be ≥ 0.15"
+
+      - gate: no_regression_in_related
+        threshold: 0.0
+        metric: "相关实体结果分无下降"
+        metric_en: "Related entity outcome scores not decreased"
+        description_zh: "候选实体的晋升不得导致任何相关实体的结果分下降"
+        description_en: "Candidate promotion must not cause any related entity outcome score to decrease"
+        related_entities_zh: "通过 proposed_change.affected_entities 字段确定"
+        related_entities_en: "Determined by proposed_change.affected_entities field"
+
+      - gate: user_satisfaction_not_decreased
+        threshold: 0.0
+        metric: "用户满意度不下降（综合评分）"
+        metric_en: "Composite user satisfaction not decreased"
+        description_zh: "晋升后的整体用户满意度不得低于晋升前"
+        description_en: "Post-promotion overall user satisfaction must not be lower than pre-promotion"
+
+    aggregate_quality:
+      description_zh: "系统级聚合质量监控"
+      description_en: "System-wide aggregate quality monitoring"
+      monthly_system_wide_outcome:
+        max_drop: 0.05
+        description_zh: "任何晋升后，月度系统级结果分不得下降超过 0.05"
+        description_en: "After any promotion, monthly system-wide outcome must not drop by ≥ 0.05"
+        measurement_window: "30 天滚动窗口"
+        measurement_window_en: "30-day rolling window"
+      response_on_violation:
+        action: "暂停新晋升 + 触发根因分析"
+        action_en: "Pause new promotions + trigger root cause analysis"
+        escalation: "若下降持续 14 天，触发最近一次晋升的自动降级评估"
+
+  # ──────────────────────────────────────────────────────────────────────
+  # 人工审批触发条件
+  # ──────────────────────────────────────────────────────────────────────
+
+  human_review_triggers:
+    description_zh: "触发人工审查的条件"
+    description_en: "Conditions that trigger human review"
+    triggers:
+      - trigger: core_promotion
+        description_zh: "任何核心晋升提议"
+        description_en: "Any core promotion proposal"
+        severity: mandatory
+        response_time_hours: 168
+        response_time_note_zh: "7 个工作日内完成审查"
+        response_time_note_en: "Review to be completed within 7 business days"
+
+      - trigger: high_blast_radius
+        description_zh: "影响 > 10% 活跃实体的本体变更"
+        description_en: "Any ontology change affecting > 10% of active entities"
+        severity: mandatory
+        threshold: 0.10
+        response_time_hours: 72
+        response_time_note_zh: "3 个工作日内完成审查"
+        response_time_note_en: "Review to be completed within 3 business days"
+
+      - trigger: safety_entity_change
+        description_zh: "涉及安全相关实体的变更（危机检测、干预策略）"
+        description_en: "Changes to safety-related entities (crisis detection, intervention strategies)"
+        severity: mandatory
+        affected_categories:
+          - crisis_detection
+          - intervention_strategies
+          - safety_escalation_rules
+          - emergency_resource_routing
+        response_time_hours: 48
+        response_time_note_zh: "2 个工作日内完成审查"
+        response_time_note_en: "Review to be completed within 2 business days"
+
+      - trigger: stability_collapse
+        description_zh: "稳定性分数跌破 0.80"
+        description_en: "Stability score drops below 0.80"
+        severity: critical
+        threshold: 0.80
+        response_time_hours: 24
+        response_time_note_zh: "1 个工作日内完成审查"
+        response_time_note_en: "Review to be completed within 1 business day"
+        notes_zh: "0.80 低于治理阈值 0.85，表示系统已进入不稳定区域"
+        notes_en: "0.80 is below governance threshold 0.85, indicating system is in unstable territory"
+
+    review_process:
+      description_zh: "人工审查流程"
+      description_en: "Human review process"
+      steps:
+        - step: 1
+          name_zh: "证据摘要"
+          name_en: "Evidence Summary"
+          description_zh: "系统自动生成信号证据摘要（支持数据、质量指标、风险评估）"
+          description_en: "System auto-generates signal evidence summary (supporting data, quality metrics, risk assessment)"
+        - step: 2
+          name_zh: "影响分析"
+          name_en: "Impact Analysis"
+          description_zh: "系统自动生成影响范围分析（受影响实体、用户百分比、回归风险）"
+          description_en: "System auto-generates blast radius analysis (affected entities, user percentage, regression risk)"
+        - step: 3
+          name_zh: "审批决策"
+          name_en: "Approval Decision"
+          description_zh: "人工审批：通过 / 拒绝 / 附带修改建议"
+          description_en: "Human approval: approve / reject / approve with modifications"
+        - step: 4
+          name_zh: "执行与审计"
+          name_en: "Execution & Audit"
+          description_zh: "审批通过后系统执行变更并记录审计日志"
+          description_en: "System executes change after approval and records audit log"
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Section 4: Reversibility Contract / 可逆性契约 (Task 9.4)
+# ════════════════════════════════════════════════════════════════════════════
+
+reversibility:
+  description: "已学习概念的降级与回滚机制"
+  description_en: "Demotion and rollback mechanisms for learned concepts"
+
+  # ──────────────────────────────────────────────────────────────────────
+  # 自动降级触发
+  # ──────────────────────────────────────────────────────────────────────
+
+  auto_demotion_trigger:
+    description_zh: "晋升后概念的结果质量连续 30 天低于基线，触发自动降级"
+    description_en: "Promoted concept's outcome quality below baseline for ≥ 30 consecutive days triggers auto-demotion"
+    condition: "quality_below_baseline_days >= 30"
+    baseline_definition_zh: "基线 = 该概念晋升前的结果分 30 天滚动均值"
+    baseline_definition_en: "Baseline = 30-day rolling average outcome score before concept promotion"
+
+  # ──────────────────────────────────────────────────────────────────────
+  # 降级流程（四阶段渐进式）
+  # ──────────────────────────────────────────────────────────────────────
+
+  demotion_process:
+    description_zh: "渐进式降级流程：质量持续低于基线时逐步降级"
+    description_en: "Progressive demotion: gradual degradation when quality continuously below baseline"
+
+    stages:
+      - stage: warning
+        label_zh: "警告"
+        label_en: "Warning"
+        trigger_zh: "质量低于基线持续 7 天"
+        trigger_en: "Quality below baseline for 7 consecutive days"
+        duration_days: 7
+        actions:
+          - "记录警告事件"
+          - "概念状态标记为 warning"
+          - "概念仍参与推荐但权重降低 20%"
+          - "启动根因分析"
+        visibility: "reduced_influence"
+        weight_multiplier: 0.80
+        recovery:
+          condition_zh: "质量恢复至基线以上，计数器重置为 0"
+          condition_en: "Quality recovers above baseline, counter resets to 0"
+
+      - stage: probation
+        label_zh: "缓刑"
+        label_en: "Probation"
+        trigger_zh: "质量低于基线持续 14 天"
+        trigger_en: "Quality below baseline for 14 consecutive days"
+        duration_days: 7
+        actions:
+          - "记录缓刑事件"
+          - "概念状态标记为 probation"
+          - "概念参与推荐的权重降低 50%"
+          - "通知运维团队"
+        visibility: "heavily_reduced_influence"
+        weight_multiplier: 0.50
+        recovery:
+          condition_zh: "质量恢复至基线以上，计数器重置为 0"
+          condition_en: "Quality recovers above baseline, counter resets to 0"
+
+      - stage: demotion_pending
+        label_zh: "待降级"
+        label_en: "Demotion Pending"
+        trigger_zh: "质量低于基线持续 21 天"
+        trigger_en: "Quality below baseline for 21 consecutive days"
+        duration_days: 7
+        actions:
+          - "记录待降级事件"
+          - "概念状态标记为 demotion_pending"
+          - "概念参与推荐的权重降低 80%"
+          - "准备降级后的级联操作计划"
+        visibility: "minimal_influence"
+        weight_multiplier: 0.20
+        recovery:
+          condition_zh: "质量恢复至基线以上，计数器重置为 0"
+          condition_en: "Quality recovers above baseline, counter resets to 0"
+
+      - stage: demoted
+        label_zh: "已降级"
+        label_en: "Demoted"
+        trigger_zh: "质量低于基线持续 30 天"
+        trigger_en: "Quality below baseline for 30 consecutive days"
+        actions:
+          - "记录降级事件"
+          - "概念从推荐逻辑中移除"
+          - "概念降级为 observation 状态"
+          - "执行级联效应处理"
+          - "记录完整审计日志"
+        visibility: "removed_from_active"
+        weight_multiplier: 0.0
+
+    quality_recovery:
+      description_zh: "任何缓刑阶段内质量恢复至基线以上，计数器重置为 0"
+      description_en: "Quality recovery above baseline during any probation stage resets counter to 0"
+      counter_reset_zh: "质量恢复意味着从 warning 重新开始计数"
+      counter_reset_en: "Recovery means counting restarts from warning stage"
+
+  # ──────────────────────────────────────────────────────────────────────
+  # 级联效应
+  # ──────────────────────────────────────────────────────────────────────
+
+  cascade_effects:
+    description_zh: "概念降级时的级联影响处理"
+    description_en: "Cascade impact handling when a concept is demoted"
+
+    derived_entities:
+      description_zh: "从此概念派生的所有实体同时降级"
+      description_en: "All entities derived from this concept are also demoted"
+      example_zh: "降级一个基础情绪 → 其下所有子情绪和相关复合情绪同时降级"
+      example_en: "Demoting a base emotion → all sub-emotions and related compound emotions demoted"
+      scope: "recursive（递归到所有下游派生实体）"
+
+    orphaned_edges:
+      description_zh: "引用已降级概念的图边标记为 orphaned，自然衰减"
+      description_en: "Graph edges referencing demoted concept marked 'orphaned' and decay naturally"
+      behavior: "不立即删除，遵循 edge_weight_contract.yaml 的 temporal_decay 自然衰减"
+      behavior_en: "Not immediately deleted; follow edge_weight_contract.yaml temporal_decay for natural decay"
+      reference: "edge_weight_contract.yaml → temporal_decay → stale_threshold (0.05)"
+
+    scene_parameter_reversion:
+      description_zh: "受已降级概念影响的场景参数回退到晋升前的值"
+      description_en: "Scene parameters influenced by demoted concept revert to pre-promotion values"
+      mechanism_zh: "从审计日志中读取晋升前快照，回退受影响参数"
+      mechanism_en: "Read pre-promotion snapshot from audit log, revert affected parameters"
+      reference: "scene_lifecycle.yaml → evolution_feedback_loop → rollback_capability"
+
+    personalization_fallback:
+      description_zh: "引用已降级概念的用户个性化模型回退到群体默认值"
+      description_en: "User personalization models referencing demoted concept fall back to population defaults"
+      fallback_target_zh: "population_default（population 级别的默认偏好权重）"
+      fallback_target_en: "population_default (population-level default preference weights)"
+      scope: "仅影响直接引用已降级概念的用户信号，不重置用户整个档案"
+      scope_en: "Only affects user signals directly referencing demoted concept; does not reset entire user profile"
+
+  # ──────────────────────────────────────────────────────────────────────
+  # 审计日志
+  # ──────────────────────────────────────────────────────────────────────
+
+  audit_trail:
+    description_zh: "每次晋升和降级必须记录完整的审计日志"
+    description_en: "Every promotion and demotion must be logged with full audit trail"
+    required_fields:
+      - field: timestamp
+        type: datetime
+        description_zh: "事件发生时间（UTC）"
+        description_en: "Event timestamp (UTC)"
+      - field: event_type
+        type: enum
+        values: [promotion, demotion, warning, probation, manual_override, partial_rollback]
+        description_zh: "事件类型"
+        description_en: "Event type"
+      - field: concept_id
+        type: string
+        description_zh: "受影响概念的唯一标识"
+        description_en: "Unique identifier of the affected concept"
+      - field: reason
+        type: string
+        description_zh: "触发原因（自动规则 / 人工操作）"
+        description_en: "Trigger reason (automated rule / manual operation)"
+      - field: evidence_quality
+        type: object
+        fields:
+          quality_delta: float
+          confidence: float
+          supporting_sessions: int
+          observation_period_days: int
+        description_zh: "证据质量快照"
+        description_en: "Evidence quality snapshot at time of event"
+      - field: affected_entities_count
+        type: integer
+        description_zh: "受此事件影响的实体数量（含级联）"
+        description_en: "Number of entities affected by this event (including cascades)"
+      - field: rollback_data
+        type: object
+        description_zh: "回滚所需的完整快照数据"
+        description_en: "Complete snapshot data needed for rollback"
+        fields:
+          pre_state: object
+          post_state: object
+          cascade_plan: list
+    retention: "permanent"
+    storage_zh: "追加写入，不可修改，不可删除"
+    storage_en: "Append-only, immutable, never deleted"
+
+  # ──────────────────────────────────────────────────────────────────────
+  # 人工覆盖
+  # ──────────────────────────────────────────────────────────────────────
+
+  manual_override:
+    description_zh: "人工可随时手动降级任何概念，绕过 30 天自动降级计时器"
+    description_en: "Humans can manually demote any concept at any time, bypassing 30-day auto-demotion timer"
+    capabilities:
+      - action: immediate_demotion
+        description_zh: "立即将概念降级至 observation 状态"
+        description_en: "Immediately demote concept to observation state"
+        bypasses: "30-day auto-demotion timer"
+        requires: "human_review_triggers review process"
+      - action: immediate_promotion
+        description_zh: "立即将概念晋升（跳过阶段要求）"
+        description_en: "Immediately promote concept (bypass phase requirements)"
+        requires: "human_review_triggers review process + risk_assessment.safety_implications = false"
+        notes_zh: "安全相关实体不可跳过阶段要求"
+        notes_en: "Safety-related entities cannot bypass phase requirements"
+      - action: pause_concept
+        description_zh: "暂停概念的所有影响（不降级，仅冻结）"
+        description_en: "Pause all influence of concept (not demoted, just frozen)"
+        behavior_zh: "概念权重设为 0 但保留所有数据和状态，可随时恢复"
+        behavior_en: "Concept weight set to 0 but all data/state preserved, can be resumed anytime"
+
+  # ──────────────────────────────────────────────────────────────────────
+  # 部分回滚
+  # ──────────────────────────────────────────────────────────────────────
+
+  partial_rollback:
+    description_zh: "支持部分回滚：降低概念影响力而非完全移除"
+    description_en: "Support partial rollback: reduce concept influence rather than full removal"
+    mechanisms:
+      - mechanism: influence_weight_reduction
+        description_zh: "降低概念在推荐中的影响力权重（如降低 50%）"
+        description_en: "Reduce concept's influence weight in recommendations (e.g., reduce by 50%)"
+        allowed_reductions: [0.25, 0.50, 0.75]
+        default_reduction: 0.50
+        reversible: true
+
+      - mechanism: scope_reduction
+        description_zh: "缩小概念的影响范围（如从全量用户缩减至特定用户群）"
+        description_en: "Reduce concept's blast radius (e.g., from all users to specific segment)"
+        allowed_scopes:
+          - "from all_users → segment_rollout"
+          - "from segment_rollout → shadow_only"
+        reversible: true
+
+      - mechanism: parameter_clamping
+        description_zh: "限制概念参数的变化范围（收紧边界）"
+        description_en: "Clamp concept parameter range (tighten bounds)"
+        example_zh: "场景参数演化范围从 ±0.05 收紧至 ±0.02"
+        example_en: "Scene parameter evolution range tightened from ±0.05 to ±0.02"
+        reversible: true
+
+    rollback_decision_tree:
+      description_zh: "部分回滚 vs 完全降级的决策树"
+      description_en: "Decision tree for partial rollback vs full demotion"
+      rules:
+        - condition_zh: "质量下降 < 0.05 且仅影响单个维度"
+          condition_en: "Quality drop < 0.05 and affects single dimension"
+          action: "partial_rollback (influence_weight_reduction)"
+        - condition_zh: "质量下降 0.05 - 0.10 且影响范围有限"
+          condition_en: "Quality drop 0.05-0.10 with limited blast radius"
+          action: "partial_rollback (scope_reduction + influence_weight_reduction)"
+        - condition_zh: "质量下降 > 0.10 或影响范围广泛"
+          condition_en: "Quality drop > 0.10 or widespread blast radius"
+          action: "full_demotion_process"
+        - condition_zh: "涉及安全相关实体"
+          condition_en: "Involves safety-related entities"
+          action: "immediate_full_demotion (manual_override)"
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Appendix: Cross-Reference Map / 交叉引用映射
+# ════════════════════════════════════════════════════════════════════════════
+
+cross_references:
+  description_zh: "本规范与现有规范的关联关系"
+  description_en: "Relationship between this spec and existing specifications"
+
+  references:
+    - target: "compound_emotion_rules.yaml"
+      relationship: "本规范的 new_compound_emotion 信号类型直接引用其共现阈值和生命周期阶段"
+      relationship_en: "new_compound_emotion signal type directly references its co-occurrence thresholds and lifecycle stages"
+      referenced_sections:
+        - "learning_signal_schema → signal_sources_detail → co_occurrence_detection"
+        - "evolution_pipeline → entity_type_specific_rules → new_compound_emotion"
+
+    - target: "scene_lifecycle.yaml"
+      relationship: "本规范的 new_scene_type 和 scene_parameter_evolution 信号类型引用其发现规则和演化循环"
+      relationship_en: "new_scene_type and scene_parameter_evolution reference its discovery rules and evolution loop"
+      referenced_sections:
+        - "evolution_pipeline → entity_type_specific_rules → new_scene_type"
+        - "evolution_pipeline → entity_type_specific_rules → scene_parameter_evolution"
+        - "learning_governance → rate_limits → max_scene_parameter_change_per_month"
+
+    - target: "edge_weight_contract.yaml"
+      relationship: "本规范的 graph_weight_evolution 信号类型由其治理，本层仅监控趋势"
+      relationship_en: "graph_weight_evolution governed by it; this layer monitors trends only"
+      referenced_sections:
+        - "evolution_pipeline → entity_type_specific_rules → graph_weight_evolution"
+        - "learning_governance → rate_limits → max_graph_weight_change_per_month"
+        - "reversibility → cascade_effects → orphaned_edges"
+
+    - target: "emotion_hierarchy.yaml"
+      relationship: "本规范的 new_sub_emotion 信号类型引用其认知属性定义和继承规则"
+      relationship_en: "new_sub_emotion references its cognitive attribute definitions and inheritance rules"
+      referenced_sections:
+        - "evolution_pipeline → entity_type_specific_rules → new_sub_emotion"
+        - "reversibility → cascade_effects → derived_entities"
+
+  referenced_by_implementation:
+    - module: "backend/app/services/longitudinal_preference/"
+      role: "信号级学习层 — 提供 TimescaleManager、AnomalyDetector、CrossTimescaleChecker、LongitudinalProfileComposer"
+      role_en: "Signal-level learning layer — provides TimescaleManager, AnomalyDetector, CrossTimescaleChecker, LongitudinalProfileComposer"
+      relationship: "本规范的概念级学习建立在信号级学习之上，使用其输出作为信号检测的输入"
+      relationship_en: "Concept-level learning builds on signal-level, using its outputs as input for signal detection"
+    - module: "backend/app/services/outcome_learning/"
+      role: "结果评估层 — 提供 EmotionOutcomeScorer、OutcomeEvaluator、OutcomePreferenceBridge"
+      role_en: "Outcome evaluation layer — provides EmotionOutcomeScorer, OutcomeEvaluator, OutcomePreferenceBridge"
+      relationship: "本规范的结果分析信号源直接使用 OutcomeEvaluator 的输出"
+      relationship_en: "outcome_analysis signal source directly consumes OutcomeEvaluator output"

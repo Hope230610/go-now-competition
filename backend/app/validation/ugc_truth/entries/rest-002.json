@@ -1,0 +1,19 @@
+{
+  "poi_id": "rest-002",
+  "poi_name": "热闹火锅店",
+  "poi_category": "restaurant",
+  "reviews": [
+    "每次都要排长队",
+    "味道确实好",
+    "很热闹很吵",
+    "适合朋友聚餐"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.1,
+    "crowd_score": 0.9,
+    "wait_risk": 0.9,
+    "solo_friendly": 0.2,
+    "date_friendly": 0.4,
+    "recovery_value": 0.3
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "poi_id": "spa-005",
+  "poi_name": "泰式按摩",
+  "poi_category": "spa",
+  "reviews": [
+    "按完很酸爽",
+    "技师是泰国人",
+    "环境有点暗",
+    "适合减压"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.7,
+    "crowd_score": 0.35,
+    "wait_risk": 0.3,
+    "solo_friendly": 0.75,
+    "date_friendly": 0.4,
+    "recovery_value": 0.8
+  }
+}

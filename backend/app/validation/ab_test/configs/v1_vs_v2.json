@@ -1,0 +1,1 @@
+{"test_id": "v1_vs_v2", "name": "V1 Route Builder vs V2 Route Optimizer", "description": "Compare V1 greedy route building against V2 combinatorial optimization", "baseline_pipeline": "v1_route", "treatment_pipeline": "v2_route_optimizer", "benchmark_case_ids": "all", "metrics": ["route_quality_score", "constraint_satisfaction_rate", "emotion_fit", "diversity"]}

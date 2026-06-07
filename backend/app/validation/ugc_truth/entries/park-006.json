@@ -1,0 +1,19 @@
+{
+  "poi_id": "park-006",
+  "poi_name": "荔枝公园",
+  "poi_category": "park",
+  "reviews": [
+    "老公园了，树很大",
+    "早上很多人晨练",
+    "湖边坐着很舒服",
+    "适合发呆"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.6,
+    "crowd_score": 0.5,
+    "wait_risk": 0.05,
+    "solo_friendly": 0.8,
+    "date_friendly": 0.5,
+    "recovery_value": 0.7
+  }
+}

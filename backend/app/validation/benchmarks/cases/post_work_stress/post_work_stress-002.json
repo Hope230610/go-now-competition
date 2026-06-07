@@ -1,0 +1,22 @@
+{
+  "id": "POST_WORK_STRESS-002",
+  "scene_type": "post_work_stress",
+  "user_input": "加班到九点，脑子嗡嗡的，想找个地方放空",
+  "emotion_tag": "exhausted",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 60,
+    "duration_minutes": 60,
+    "queue_tolerance": "none",
+    "weather": "clear"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park"
+    ],
+    "forbidden_scene_types": [
+      "bar"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

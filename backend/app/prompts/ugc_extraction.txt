@@ -1,0 +1,34 @@
+你是一个POI（地点）特征分析专家。请根据用户评论，为以下地点生成结构化的氛围特征评分。
+
+## 地点信息
+名称：{poi_name}
+类型：{poi_type}
+
+## 用户评论
+{reviews_text}
+
+## 评分要求
+请对以下7个维度进行评分（0.0-1.0）：
+
+1. quiet_score（安静程度）：0=非常嘈杂，1=非常安静
+2. crowd_score（拥挤程度）：0=几乎没人，1=极度拥挤
+3. wait_risk（排队风险）：0=无需排队，1=经常排长队
+4. solo_friendly（独处友好度）：0=不适合独处，1=非常适合独处
+5. date_friendly（约会友好度）：0=不适合约会，1=非常适合约会
+6. recovery_value（恢复价值）：0=不能帮助放松，1=非常有助于恢复情绪
+7. noise_level（噪音水平）：0=非常安静无噪音，1=非常吵闹（注意与quiet_score区分：noise_level关注物理噪音，quiet_score关注整体氛围）
+
+## 输出格式
+请严格输出JSON格式，不要添加任何其他文字：
+
+```json
+{
+  "quiet_score": 0.7,
+  "crowd_score": 0.3,
+  "wait_risk": 0.2,
+  "solo_friendly": 0.8,
+  "date_friendly": 0.6,
+  "recovery_value": 0.7,
+  "noise_level": 0.3
+}
+```

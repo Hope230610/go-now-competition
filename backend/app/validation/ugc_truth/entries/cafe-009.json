@@ -1,0 +1,19 @@
+{
+  "poi_id": "cafe-009",
+  "poi_name": "工业风咖啡",
+  "poi_category": "cafe",
+  "reviews": [
+    "装修很有格调",
+    "拍照好看",
+    "音乐声音有点大",
+    "适合年轻人"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.3,
+    "crowd_score": 0.55,
+    "wait_risk": 0.4,
+    "solo_friendly": 0.5,
+    "date_friendly": 0.65,
+    "recovery_value": 0.45
+  }
+}

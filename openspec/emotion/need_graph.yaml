@@ -1,0 +1,184 @@
+# Go Now — Need Dependency Graph
+# 需求依赖关系图：定义 4 种基础需求之间的 enable/conflict/require 关系
+# schema_version: need_graph_v1
+
+schema_version: "need_graph_v1"
+
+# 基础需求节点
+nodes:
+  - id: recovery
+    label_zh: 恢复
+    label_en: Recovery
+    description: 身心能量的修复与补充
+    description_en: Physical and emotional energy restoration
+    base_weight: 0.30
+
+  - id: exploration
+    label_zh: 探索
+    label_en: Exploration
+    description: 对新鲜体验和未知环境的好奇驱动
+    description_en: Curiosity-driven pursuit of novelty and discovery
+    base_weight: 0.25
+
+  - id: connection
+    label_zh: 连接
+    label_en: Connection
+    description: 与他人建立情感纽带和归属感
+    description_en: Emotional bonding and sense of belonging with others
+    base_weight: 0.25
+
+  - id: release
+    label_zh: 释放
+    label_en: Release
+    description: 情绪的宣泄与压力的释放
+    description_en: Emotional catharsis and pressure relief
+    base_weight: 0.20
+
+# 需求之间的有向边
+edges:
+  # ── enables: 满足 A 使 B 更容易实现 ──
+  - source: recovery
+    target: exploration
+    type: enables
+    weight: 0.7
+    description_zh: 休息恢复后才有精力去探索新事物
+    description_en: Rest restores the energy needed to explore new experiences
+    resolution_strategy: null
+
+  - source: connection
+    target: exploration
+    type: enables
+    weight: 0.5
+    description_zh: 社交互动能激发探索新环境的动力
+    description_en: Social interaction fuels motivation to discover new places
+    resolution_strategy: null
+
+  - source: exploration
+    target: release
+    type: enables
+    weight: 0.6
+    description_zh: 新鲜体验本身就是一种情绪释放方式
+    description_en: Novel experiences provide natural emotional release
+    resolution_strategy: null
+
+  - source: release
+    target: recovery
+    type: enables
+    weight: 0.6
+    description_zh: 情绪释放后更容易进入真正的休息状态
+    description_en: Emotional catharsis makes genuine rest more achievable
+    resolution_strategy: null
+
+  # ── conflicts: A 与 B 不可同时完全满足 ──
+  - source: recovery
+    target: exploration
+    type: conflicts
+    weight: 0.7
+    description_zh: 需要休息 vs 渴望新奇——能量不足时难以同时满足
+    description_en: Need rest vs crave novelty — low energy makes both hard to fully satisfy
+    resolution_strategy: compromise
+
+  - source: exploration
+    target: recovery
+    type: conflicts
+    weight: 0.7
+    description_zh: 渴望新奇 vs 需要休息——兴奋感与疲劳感的拉扯
+    description_en: Crave novelty vs need rest — tension between excitement and fatigue
+    resolution_strategy: compromise
+
+  - source: connection
+    target: recovery
+    type: conflicts
+    weight: 0.6
+    description_zh: 想找人陪伴但精力不足——社交需求与恢复需求的竞争
+    description_en: Want people but too drained — social need competes with recovery need
+    resolution_strategy: sequence
+
+  - source: recovery
+    target: connection
+    type: conflicts
+    weight: 0.6
+    description_zh: 精力不足但渴望社交——独处恢复与人际连接的矛盾
+    description_en: Drained but crave connection — solitude recovery conflicts with social bonding
+    resolution_strategy: sequence
+
+  # ── requires: A 需要 B 作为前提 ──
+  - source: deep_exploration
+    target: recovery
+    type: requires
+    weight: 0.7
+    description_zh: 深度探索需要充足的能量作为前提
+    description_en: Meaningful exploration requires sufficient energy as prerequisite
+    resolution_strategy: null
+
+# 需求紧张度检测配置
+tension_detection:
+  conflict_threshold: 0.4
+  tension_severity_formula: "min(need_a_weight, need_b_weight)"
+
+  tension_explanation_templates:
+    - conflict_pair: [recovery, exploration]
+      template_zh: "你既想休息又想出去走走，这种拉扯感是正常的"
+      template_en: "You want both rest and adventure — this tension is completely natural"
+
+    - conflict_pair: [connection, recovery]
+      template_zh: "想找人聊天但又觉得累，不如找一个轻松的方式"
+      template_en: "You want company but feel drained — there are gentle ways to connect"
+
+  compromise_scoring_adjustments:
+    penalty_for_single_sided_scenes: -0.15
+    boost_for_compromise_scenes: 0.2
+    description_zh: "当检测到需求冲突时，降低只强烈满足单一需求的场景评分，提升能部分满足双方需求的场景评分"
+    description_en: "When tension detected, reduce scores for scenes satisfying only one side, boost scenes partially satisfying both"
+
+  tension_resolution_strategies:
+    - id: compromise
+      description_zh: 寻找能同时部分满足两个需求的空间
+      description_en: Find spaces that partially satisfy both needs
+
+    - id: sequence
+      description_zh: 先满足主要需求，再逐步引导次要需求
+      description_en: Satisfy primary need first, then gently guide toward secondary
+
+    - id: oscillate
+      description_zh: 在两个需求之间交替推荐
+      description_en: Alternate recommendations between the two needs
+
+# 验证规则 (Task 2.4)
+validation:
+  rules:
+    - id: valid_edge_references
+      description_zh: 所有边引用的节点 ID 必须存在于 nodes 中（requires 类型的 target 必须是有效 need ID）
+      description_en: All edge references must point to valid need IDs defined in nodes
+      check: "Every edge.source and edge.target must match a node.id, except source/target of 'requires' edges which must match a valid need type"
+
+    - id: no_circular_enablement
+      description_zh: enables 类型的边不得形成环路（A→B→C→A）
+      description_en: No circular enablement chains allowed in enables edges
+      check: "The directed graph formed by 'enables' edges must be acyclic (DAG)"
+      validation_result: "NOTE — enables edges form cycle: recovery→exploration→release→recovery. This is intentional per the spec (virtuous cycle of rest→explore→release→rest) but violates strict DAG constraint. The cycle length is 3 (minimum non-trivial). Runtime should treat this as a positive feedback amplifier rather than a dependency loop."
+
+    - id: valid_compound_references
+      description_zh: 所有复合需求引用的需求类型必须是有效 need ID
+      description_en: All compound needs must reference valid need types
+      check: "compound_needs.yaml component_needs.need_type must exist in need_graph.yaml nodes"
+      validation_result: "PASS — all compound needs reference: recovery, exploration, connection, release"
+
+    - id: bidirectional_conflicts
+      description_zh: 冲突边必须是双向的（如果 A 冲突 B，则 B 也必须冲突 A）
+      description_en: Conflict edges must be bidirectional (if A conflicts B, B must conflict A)
+      check: "For every edge where type=conflicts, a reverse edge with same source/target swapped must also exist"
+      validation_result: "PASS — recovery↔exploration and connection↔recovery both have forward and reverse conflict edges"
+
+    - id: valid_resolution_strategies
+      description_zh: 所有 resolution_strategy 值必须是已定义的策略类型
+      description_en: All resolution_strategy values must reference valid strategy types
+      valid_values: [compromise, sequence, oscillate]
+      check: "Every edge.resolution_strategy must be null or one of valid_values"
+      validation_result: "PASS — all non-null strategies use: compromise or sequence"
+
+    - id: bilingual_templates
+      description_zh: 所有解释模板必须同时包含中文和英文版本
+      description_en: All explanation templates must include both zh and en versions
+      check: "Every template entry must have both template_zh and template_en"
+      validation_result: "PASS — all tension_explanation_templates have both _zh and _en fields"

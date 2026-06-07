@@ -1,0 +1,138 @@
+{
+  "total_entries": 50,
+  "macro_f1": 1.0,
+  "target_f1": 0.75,
+  "passed": true,
+  "per_dimension": {
+    "quiet_score": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "crowd_score": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "wait_risk": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "solo_friendly": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "date_friendly": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "recovery_value": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "llm_metrics": {
+    "quiet_score": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "crowd_score": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "wait_risk": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "solo_friendly": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "date_friendly": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "recovery_value": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "fallback_metrics": {
+    "quiet_score": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "crowd_score": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "wait_risk": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "solo_friendly": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "date_friendly": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "recovery_value": {
+      "mae": 0.0,
+      "rmse": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    }
+  }
+}

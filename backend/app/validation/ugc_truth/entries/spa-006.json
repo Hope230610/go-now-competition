@@ -1,0 +1,19 @@
+{
+  "poi_id": "spa-006",
+  "poi_name": "高端水疗中心",
+  "poi_category": "spa",
+  "reviews": [
+    "五星级体验",
+    "价格很贵",
+    "私密性好",
+    "适合犒劳自己"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.9,
+    "crowd_score": 0.15,
+    "wait_risk": 0.2,
+    "solo_friendly": 0.7,
+    "date_friendly": 0.6,
+    "recovery_value": 0.85
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "poi_id": "rest-004",
+  "poi_name": "家常菜馆",
+  "poi_category": "restaurant",
+  "reviews": [
+    "妈妈的味道",
+    "分量足价格实惠",
+    "人多但不吵",
+    "每天都想来"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.55,
+    "crowd_score": 0.55,
+    "wait_risk": 0.4,
+    "solo_friendly": 0.6,
+    "date_friendly": 0.35,
+    "recovery_value": 0.55
+  }
+}

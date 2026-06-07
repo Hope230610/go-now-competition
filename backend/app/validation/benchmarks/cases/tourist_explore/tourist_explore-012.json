@@ -1,0 +1,18 @@
+{
+  "id": "TOURIST_EXPLORE-012",
+  "scene_type": "tourist_explore",
+  "user_input": "想逛逛东门老街",
+  "emotion_tag": "nostalgic",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 150,
+    "duration_minutes": 150
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "market",
+      "restaurant"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

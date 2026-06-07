@@ -1,0 +1,18 @@
+{
+  "id": "SOLO_RELAX-016",
+  "scene_type": "solo_relax",
+  "user_input": "想找个能看日落的地方",
+  "emotion_tag": "romantic_self",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 30,
+    "duration_minutes": 60,
+    "companions": "solo"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

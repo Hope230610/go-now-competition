@@ -1,0 +1,245 @@
+name: Behavioral Reality E2E
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+  schedule:
+    # Nightly at 02:17 UTC (off-minute to avoid fleet congestion)
+    - cron: "17 2 * * *"
+
+env:
+  PYTHON_VERSION: "3.12"
+  DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/go_now
+  TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/go_now_test
+
+jobs:
+  # ===================================================================
+  # Stage 1 — Unit + Integration (every PR, <2 min target)
+  # ===================================================================
+  stage1-unit-integration:
+    name: "Stage 1: Unit + Integration"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: go_now_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements/base.txt
+      - run: pip install -r backend/requirements/base.txt
+      - name: Run unit + integration tests
+        working-directory: backend
+        run: |
+          pytest tests/ \
+            -m "unit or integration" \
+            --ignore=tests/behavioral_e2e \
+            -x -q \
+            --tb=short \
+            --cov=app \
+            --cov-report=xml:coverage-stage1.xml \
+            --junitxml=results-stage1.xml \
+            -p no:timeout
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-stage1
+          path: backend/coverage-stage1.xml
+          retention-days: 7
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results-stage1
+          path: backend/results-stage1.xml
+          retention-days: 7
+
+  # ===================================================================
+  # Stage 2 — Behavioral E2E (every PR, <5 min target)
+  # ===================================================================
+  stage2-behavioral-e2e:
+    name: "Stage 2: Behavioral E2E"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: stage1-unit-integration
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: go_now_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements/base.txt
+      - run: pip install -r backend/requirements/base.txt
+      - name: Run behavioral E2E tests
+        working-directory: backend
+        run: |
+          pytest tests/behavioral_e2e/behavioral/ \
+            -m behavioral_e2e \
+            -x -q \
+            --tb=short \
+            --cov=app \
+            --cov-report=xml:coverage-stage2.xml \
+            --junitxml=results-stage2.xml \
+            -p no:timeout
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-stage2
+          path: backend/coverage-stage2.xml
+          retention-days: 7
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results-stage2
+          path: backend/results-stage2.xml
+          retention-days: 7
+
+  # ===================================================================
+  # Stage 3 — Reality E2E (merge to main only, <10 min target)
+  # ===================================================================
+  stage3-reality-e2e:
+    name: "Stage 3: Reality E2E"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: stage2-behavioral-e2e
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: go_now_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements/base.txt
+      - run: pip install -r backend/requirements/base.txt
+      - name: Run reality E2E tests
+        working-directory: backend
+        run: |
+          pytest tests/behavioral_e2e/reality/ \
+            -m reality_e2e \
+            -x -q \
+            --tb=short \
+            --cov=app \
+            --cov-report=xml:coverage-stage3.xml \
+            --junitxml=results-stage3.xml \
+            -p no:timeout
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-stage3
+          path: backend/coverage-stage3.xml
+          retention-days: 14
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results-stage3
+          path: backend/results-stage3.xml
+          retention-days: 14
+
+  # ===================================================================
+  # Stage 4 — Chaos E2E (nightly schedule)
+  # ===================================================================
+  stage4-chaos-e2e:
+    name: "Stage 4: Chaos E2E"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: go_now_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements/base.txt
+      - run: pip install -r backend/requirements/base.txt
+      - name: Run chaos E2E tests
+        working-directory: backend
+        run: |
+          pytest tests/behavioral_e2e/chaos/ \
+            -m chaos_e2e \
+            -x -q \
+            --tb=short \
+            --cov=app \
+            --cov-report=xml:coverage-stage4.xml \
+            --junitxml=results-stage4.xml \
+            -p no:timeout
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-stage4
+          path: backend/coverage-stage4.xml
+          retention-days: 30
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results-stage4
+          path: backend/results-stage4.xml
+          retention-days: 30
+      - name: Notify on chaos failure
+        if: failure()
+        run: |
+          echo "::warning::Chaos E2E tests failed. Review governance boundaries and failure resilience."

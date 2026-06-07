@@ -1,0 +1,18 @@
+{
+  "id": "SOLO_RELAX-018",
+  "scene_type": "solo_relax",
+  "user_input": "想找个小众的咖啡馆探索一下",
+  "emotion_tag": "exploratory",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 60,
+    "duration_minutes": 120,
+    "companions": "solo"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "cafe"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

@@ -1,0 +1,119 @@
+types:
+- id: rest
+  description: 安静休息型场景
+  prompt_context: 需要安静、放松、低刺激的环境
+  places:
+  - 公园长椅
+  - 咖啡厅角落
+  - 书店
+  - 河边
+- id: nature
+  description: 自然疗愈型场景
+  prompt_context: 在自然环境中获得平静与恢复
+  places:
+  - 公园
+  - 山间步道
+  - 湖边
+  - 植物园
+- id: cafe
+  description: 咖啡厅沉浸型场景
+  prompt_context: 温暖舒适的室内空间，适合独处或轻社交
+  places:
+  - 咖啡厅
+  - 茶馆
+  - 甜品店
+- id: exercise
+  description: 运动释放型场景
+  prompt_context: 通过身体运动释放压力和负面情绪
+  places:
+  - 健身房
+  - 跑道
+  - 游泳馆
+  - 攀岩馆
+- id: social
+  description: 社交连接型场景
+  prompt_context: 与人互动获得情感连接和归属感
+  places:
+  - 朋友聚会
+  - 桌游吧
+  - 密室逃脱
+  - 运动场馆
+- id: adventure
+  description: 探索冒险型场景
+  prompt_context: 新鲜体验打破日常，满足好奇心
+  places:
+  - 新开的店
+  - 市集
+  - 展览
+  - 城市漫步路线
+- id: creative
+  description: 创作表达型场景
+  prompt_context: 通过创造活动获得心流和成就感
+  places:
+  - 手工工作室
+  - 画室
+  - 音乐空间
+  - 摄影
+- id: comfort
+  description: 温暖治愈型场景
+  prompt_context: 被温暖包裹，获得安全感和安慰
+  places:
+  - 家附近小店
+  - 宠物咖啡
+  - 温泉
+  - 老街区
+time_rules:
+  morning:
+    range: 06:00-11:59
+    preferred:
+    - nature
+    - exercise
+    - cafe
+  afternoon:
+    range: 12:00-17:59
+    preferred:
+    - adventure
+    - social
+    - creative
+  evening:
+    range: 18:00-22:59
+    preferred:
+    - cafe
+    - rest
+    - comfort
+  night:
+    range: 23:00-05:59
+    preferred:
+    - rest
+    - comfort
+    note: 深夜场景需特别注意安全建议
+emotion_scenario_mapping:
+  fatigue:
+  - rest
+  - cafe
+  - nature
+  stress:
+  - nature
+  - exercise
+  - rest
+  boredom:
+  - adventure
+  - social
+  - creative
+  sadness:
+  - comfort
+  - nature
+  - creative
+  excitement:
+  - adventure
+  - social
+  - adventure
+  loneliness:
+  - social
+  - cafe
+  - comfort
+  restlessness:
+  - exercise
+  - adventure
+  - nature
+schema_version: v1

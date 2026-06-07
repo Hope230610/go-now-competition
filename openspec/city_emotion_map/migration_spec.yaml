@@ -1,0 +1,581 @@
+# Go Now — City Emotion Map: Migration Specification
+# 城市情绪地图：数据库迁移规范（仅规范，非实际迁移文件）
+# schema_version: migration_spec_v1
+
+schema_version: "migration_spec_v1"
+
+metadata:
+  description: >
+    城市情绪地图所需的数据库表结构变更规范。
+    定义待创建的表、索引、外键关系和种子策略。
+    此文件为设计规范，实际 Alembic 迁移文件由此规范驱动生成。
+  description_en: >
+    Database schema change specification for the City Emotion Map.
+    Defines tables to create, indexes, foreign key relationships, and
+    seed strategy. This file is a design spec; actual Alembic migration
+    files are generated from this specification.
+  depends_on:
+    - "zone_schema_v1"
+  references_existing_tables:
+    - "cities"
+    - "places"
+  migration_id: "024_city_emotion_map"
+  migration_description: "Create city emotion map tables: zones, flows, and rhythms"
+
+
+# ============================================================
+# Table 1: city_emotion_zones
+# 城市情绪区域表
+# ============================================================
+
+tables:
+
+  city_emotion_zones:
+    description_zh: "城市情绪区域 — 城市和地点之间的中间地理聚合单元"
+    description_en: "City emotion zones — intermediate geographic aggregation unit between city and place"
+
+    columns:
+
+      - name: id
+        type: INTEGER
+        constraints: [PRIMARY KEY, AUTOINCREMENT]
+        description_zh: "自增主键"
+        description_en: "Auto-increment primary key"
+
+      - name: zone_id
+        type: VARCHAR(80)
+        constraints: [NOT NULL, UNIQUE]
+        description_zh: "区域唯一标识（如 'beijing_safety_natural_shelter_001'）"
+        description_en: "Unique zone identifier (e.g. 'beijing_safety_natural_shelter_001')"
+
+      - name: city_id
+        type: INTEGER
+        constraints: [NOT NULL]
+        foreign_key:
+          references: "cities.id"
+          on_delete: CASCADE
+        description_zh: "所属城市 FK"
+        description_en: "Parent city foreign key"
+
+      - name: zone_name_zh
+        type: VARCHAR(60)
+        constraints: [NOT NULL]
+        description_zh: "区域中文名称"
+        description_en: "Zone Chinese name"
+
+      - name: zone_name_en
+        type: VARCHAR(100)
+        constraints: [NOT NULL]
+        description_zh: "区域英文名称"
+        description_en: "Zone English name"
+
+      - name: boundary_type
+        type: VARCHAR(20)
+        constraints: [NOT NULL]
+        check: "boundary_type IN ('polygon', 'centroid_radius')"
+        description_zh: "边界表示方式"
+        description_en: "Boundary representation type"
+
+      - name: boundary_data
+        type: JSONB
+        constraints: [NOT NULL]
+        description_zh: "边界几何数据（GeoJSON Polygon 或 {centroid_lat, centroid_lng, radius_meters}）"
+        description_en: "Boundary geometry data (GeoJSON Polygon or centroid+radius)"
+
+      - name: zone_character
+        type: VARCHAR(30)
+        constraints: [NOT NULL]
+        check: "zone_character IN ('safety', 'release', 'exploration', 'connection', 'observation')"
+        description_zh: "区域主导氛围群组"
+        description_en: "Zone's dominant atmosphere group"
+
+      - name: atmosphere_signature
+        type: JSONB
+        constraints: [NOT NULL]
+        description_zh: "氛围签名：atmosphere_id → weight"
+        description_en: "Atmosphere signature: atmosphere_id to weight mapping"
+
+      - name: emotional_rhythm
+        type: JSONB
+        constraints: [NULLABLE]
+        description_zh: "情绪节律：time_slot → emotion_distribution"
+        description_en: "Emotional rhythm: time_slot to emotion_distribution mapping"
+
+      - name: place_count
+        type: INTEGER
+        constraints: [NOT NULL, DEFAULT 0]
+        description_zh: "区域内地点数量（缓存）"
+        description_en: "Number of places in zone (cached)"
+
+      - name: data_freshness
+        type: TIMESTAMP WITH TIME ZONE
+        constraints: [NULLABLE]
+        description_zh: "数据最后更新时间"
+        description_en: "Last data update timestamp"
+
+      - name: confidence
+        type: NUMERIC(3, 2)
+        constraints: [NOT NULL, DEFAULT 0.0]
+        check: "confidence >= 0.0 AND confidence <= 1.0"
+        description_zh: "数据置信度 [0.0, 1.0]"
+        description_en: "Data confidence score [0.0, 1.0]"
+
+      - name: state
+        type: VARCHAR(20)
+        constraints: [NOT NULL, DEFAULT 'cold_start']
+        check: "state IN ('active', 'cold_start', 'stale', 'archived')"
+        description_zh: "区域状态"
+        description_en: "Zone lifecycle state"
+
+      - name: created_at
+        type: TIMESTAMP WITH TIME ZONE
+        constraints: [NOT NULL, DEFAULT NOW()]
+        description_zh: "创建时间"
+        description_en: "Record creation timestamp"
+
+      - name: updated_at
+        type: TIMESTAMP WITH TIME ZONE
+        constraints: [NOT NULL, DEFAULT NOW()]
+        description_zh: "更新时间"
+        description_en: "Record last update timestamp"
+
+    constraints:
+      - type: CHECK
+        name: "ck_zone_boundary_data_not_empty"
+        expression: "boundary_data IS NOT NULL AND boundary_data != '{}'::jsonb"
+        description_zh: "边界数据不得为空 JSON"
+        description_en: "Boundary data must not be empty JSON"
+
+    comment: "City emotion zones for geographic emotional intelligence"
+
+
+  # ============================================================
+  # Table 2: zone_emotion_flows
+  # 区域情绪流量表
+  # ============================================================
+
+  zone_emotion_flows:
+    description_zh: "区域情绪流量 — 时空-情绪-需求维度的聚合行为结果"
+    description_en: "Zone emotion flows — aggregated behavioral outcomes across spatiotemporal-emotion-need dimensions"
+
+    columns:
+
+      - name: id
+        type: INTEGER
+        constraints: [PRIMARY KEY, AUTOINCREMENT]
+        description_zh: "自增主键"
+        description_en: "Auto-increment primary key"
+
+      - name: zone_id
+        type: VARCHAR(80)
+        constraints: [NOT NULL]
+        foreign_key:
+          references: "city_emotion_zones.zone_id"
+          on_delete: CASCADE
+        description_zh: "区域 FK"
+        description_en: "Zone foreign key"
+
+      - name: time_of_day_bucket
+        type: VARCHAR(20)
+        constraints: [NOT NULL]
+        check: "time_of_day_bucket IN ('early_morning', 'morning', 'afternoon', 'evening', 'night')"
+        description_zh: "时段桶"
+        description_en: "Time-of-day bucket"
+
+      - name: day_type
+        type: VARCHAR(10)
+        constraints: [NOT NULL]
+        check: "day_type IN ('weekday', 'weekend', 'holiday')"
+        description_zh: "日期类型"
+        description_en: "Day type classification"
+
+      - name: emotion_tag
+        type: VARCHAR(20)
+        constraints: [NOT NULL]
+        check: "emotion_tag IN ('fatigue', 'stress', 'boredom', 'sadness', 'excitement', 'loneliness', 'restlessness')"
+        description_zh: "基础情绪标签"
+        description_en: "Base emotion tag"
+
+      - name: need_type
+        type: VARCHAR(15)
+        constraints: [NOT NULL]
+        check: "need_type IN ('recovery', 'exploration', 'connection', 'release')"
+        description_zh: "需求类型"
+        description_en: "Need type"
+
+      - name: scene_distribution
+        type: JSONB
+        constraints: [NOT NULL]
+        description_zh: "场景分布：scene_id → frequency_percent"
+        description_en: "Scene distribution: scene_id to frequency percent mapping"
+
+      - name: outcome_stats
+        type: JSONB
+        constraints: [NOT NULL]
+        description_zh: "结果统计：{positive_rate, avg_emotion_delta, avg_behavioral_completion}"
+        description_en: "Outcome stats: {positive_rate, avg_emotion_delta, avg_behavioral_completion}"
+
+      - name: sample_size
+        type: INTEGER
+        constraints: [NOT NULL, DEFAULT 0]
+        check: "sample_size >= 0"
+        description_zh: "聚合样本量"
+        description_en: "Aggregated sample count"
+
+      - name: flow_state
+        type: VARCHAR(15)
+        constraints: [NOT NULL, DEFAULT 'computed']
+        check: "flow_state IN ('computed', 'active', 'stale', 'recomputed')"
+        description_zh: "流量记录生命周期状态"
+        description_en: "Flow record lifecycle state"
+
+      - name: last_updated
+        type: TIMESTAMP WITH TIME ZONE
+        constraints: [NOT NULL, DEFAULT NOW()]
+        description_zh: "最近更新时间"
+        description_en: "Most recent update timestamp"
+
+      - name: created_at
+        type: TIMESTAMP WITH TIME ZONE
+        constraints: [NOT NULL, DEFAULT NOW()]
+        description_zh: "创建时间"
+        description_en: "Record creation timestamp"
+
+    composite_unique:
+      name: "uq_flow_cell"
+      columns: [zone_id, time_of_day_bucket, day_type, emotion_tag, need_type]
+      description_zh: "每个时空-情绪-需求组合在每个区域内唯一"
+      description_en: "Each spatiotemporal-emotion-need combination is unique per zone"
+
+    constraints:
+      - type: CHECK
+        name: "ck_flow_sample_exposure"
+        expression: "sample_size >= 50 OR flow_state = 'computed'"
+        description_zh: "只有样本量 >= 50 的记录才能变为 active 状态"
+        description_en: "Only records with sample_size >= 50 can transition to active state"
+
+    comment: "Zone-level aggregated emotion flow statistics"
+
+
+  # ============================================================
+  # Table 3: city_emotional_rhythms
+  # 城市情绪节律表
+  # ============================================================
+
+  city_emotional_rhythms:
+    description_zh: "城市情绪节律 — 城市级聚合的情绪-需求-场景模式"
+    description_en: "City emotional rhythms — city-level aggregated emotion-need-scene patterns"
+
+    columns:
+
+      - name: id
+        type: INTEGER
+        constraints: [PRIMARY KEY, AUTOINCREMENT]
+        description_zh: "自增主键"
+        description_en: "Auto-increment primary key"
+
+      - name: city_id
+        type: INTEGER
+        constraints: [NOT NULL]
+        foreign_key:
+          references: "cities.id"
+          on_delete: CASCADE
+        description_zh: "城市 FK"
+        description_en: "City foreign key"
+
+      - name: time_bucket
+        type: VARCHAR(20)
+        constraints: [NOT NULL]
+        check: "time_bucket IN ('early_morning', 'morning', 'afternoon', 'evening', 'night')"
+        description_zh: "时段桶"
+        description_en: "Time bucket"
+
+      - name: day_type
+        type: VARCHAR(10)
+        constraints: [NOT NULL]
+        check: "day_type IN ('weekday', 'weekend', 'holiday')"
+        description_zh: "日期类型"
+        description_en: "Day type"
+
+      - name: emotion_distribution
+        type: JSONB
+        constraints: [NOT NULL]
+        description_zh: "情绪分布：emotion_tag → frequency"
+        description_en: "Emotion distribution: emotion_tag to frequency mapping"
+
+      - name: need_distribution
+        type: JSONB
+        constraints: [NOT NULL]
+        description_zh: "需求分布：need_type → weight"
+        description_en: "Need distribution: need_type to weight mapping"
+
+      - name: dominant_scene_type
+        type: VARCHAR(50)
+        constraints: [NOT NULL]
+        description_zh: "主导场景类型"
+        description_en: "Dominant scene type"
+
+      - name: outcome_benchmark
+        type: JSONB
+        constraints: [NOT NULL]
+        description_zh: "结果基准：{positive_rate, avg_emotion_delta}"
+        description_en: "Outcome benchmark: {positive_rate, avg_emotion_delta}"
+
+      - name: sample_size
+        type: INTEGER
+        constraints: [NOT NULL, DEFAULT 0]
+        check: "sample_size >= 0"
+        description_zh: "聚合样本量"
+        description_en: "Aggregated session count"
+
+      - name: seasonal_modifier
+        type: JSONB
+        constraints: [NULLABLE]
+        description_zh: "季节性修正因子"
+        description_en: "Seasonal modifier"
+
+      - name: is_valid
+        type: BOOLEAN
+        constraints: [NOT NULL, DEFAULT FALSE]
+        description_zh: "节律是否有效（>= 30 天数据且 >= 500 会话）"
+        description_en: "Whether rhythm is valid (>= 30 days data AND >= 500 sessions)"
+
+      - name: created_at
+        type: TIMESTAMP WITH TIME ZONE
+        constraints: [NOT NULL, DEFAULT NOW()]
+        description_zh: "创建时间"
+        description_en: "Record creation timestamp"
+
+      - name: updated_at
+        type: TIMESTAMP WITH TIME ZONE
+        constraints: [NOT NULL, DEFAULT NOW()]
+        description_zh: "更新时间"
+        description_en: "Record last update timestamp"
+
+    composite_unique:
+      name: "uq_rhythm_cell"
+      columns: [city_id, time_bucket, day_type]
+      description_zh: "每个时段-日期类型组合在每个城市内唯一"
+      description_en: "Each time_bucket-day_type combination is unique per city"
+
+    comment: "City-level emotional rhythm aggregates"
+
+
+# ============================================================
+# Indexes
+# 索引定义
+# ============================================================
+
+indexes:
+
+  # ── city_emotion_zones indexes ──
+
+  - name: "ix_zones_city_id"
+    table: city_emotion_zones
+    columns: [city_id]
+    description_zh: "按城市查询区域"
+    description_en: "Lookup zones by city"
+
+  - name: "ix_zones_zone_id"
+    table: city_emotion_zones
+    columns: [zone_id]
+    unique: true
+    description_zh: "区域 ID 唯一索引"
+    description_en: "Zone ID unique index"
+
+  - name: "ix_zones_state"
+    table: city_emotion_zones
+    columns: [state]
+    description_zh: "按状态筛选区域（活跃/冷启动/过期/归档）"
+    description_en: "Filter zones by lifecycle state"
+
+  - name: "ix_zones_zone_character"
+    table: city_emotion_zones
+    columns: [zone_character]
+    description_zh: "按氛围群组筛选区域"
+    description_en: "Filter zones by atmosphere group"
+
+  - name: "ix_zones_city_character"
+    table: city_emotion_zones
+    columns: [city_id, zone_character]
+    description_zh: "按城市+氛围群组组合查询"
+    description_en: "Query by city and atmosphere group combination"
+
+  # ── Spatial index (requires PostGIS) ──
+
+  - name: "ix_zones_boundary_spatial"
+    table: city_emotion_zones
+    columns: [boundary_data]
+    index_type: GIST
+    condition: "boundary_type = 'polygon'"
+    extension: postgis
+    description_zh: "边界空间索引（仅 polygon 类型，需 PostGIS）"
+    description_en: "Spatial index on boundary (polygon type only, requires PostGIS)"
+    note: "For centroid_radius type, spatial queries will use computed columns or functions"
+
+  # ── zone_emotion_flows indexes ──
+
+  - name: "ix_flows_zone_id"
+    table: zone_emotion_flows
+    columns: [zone_id]
+    description_zh: "按区域查询流量"
+    description_en: "Lookup flows by zone"
+
+  - name: "ix_flows_zone_time_emotion"
+    table: zone_emotion_flows
+    columns: [zone_id, time_of_day_bucket, emotion_tag]
+    description_zh: "复合索引：区域+时段+情绪，覆盖最常见的查询模式"
+    description_en: "Composite index: zone+time+emotion, covering most common query pattern"
+
+  - name: "ix_flows_zone_day_emotion"
+    table: zone_emotion_flows
+    columns: [zone_id, day_type, emotion_tag]
+    description_zh: "复合索引：区域+日期类型+情绪"
+    description_en: "Composite index: zone+day_type+emotion"
+
+  - name: "ix_flows_emotion_tag"
+    table: zone_emotion_flows
+    columns: [emotion_tag]
+    description_zh: "按情绪标签查询（跨区域分析）"
+    description_en: "Query by emotion tag (cross-zone analysis)"
+
+  - name: "ix_flows_flow_state"
+    table: zone_emotion_flows
+    columns: [flow_state]
+    description_zh: "按生命周期状态筛选（用于过期检查和重算调度）"
+    description_en: "Filter by lifecycle state (for staleness checks and recomputation scheduling)"
+
+  - name: "ix_flows_last_updated"
+    table: zone_emotion_flows
+    columns: [last_updated]
+    description_zh: "按更新时间排序（用于过期检测）"
+    description_en: "Sort by update time (for staleness detection)"
+
+  # ── city_emotional_rhythms indexes ──
+
+  - name: "ix_rhythms_city_id"
+    table: city_emotional_rhythms
+    columns: [city_id]
+    description_zh: "按城市查询节律"
+    description_en: "Lookup rhythms by city"
+
+  - name: "ix_rhythms_city_day_type"
+    table: city_emotional_rhythms
+    columns: [city_id, day_type]
+    description_zh: "按城市+日期类型查询，覆盖推荐引擎的基准查询"
+    description_en: "Query by city+day_type, covering recommendation engine baseline queries"
+
+  - name: "ix_rhythms_is_valid"
+    table: city_emotional_rhythms
+    columns: [is_valid]
+    description_zh: "按有效性筛选（用于冷启动回退）"
+    description_en: "Filter by validity (for cold-start fallback)"
+
+
+# ============================================================
+# Foreign Keys
+# 外键关系汇总
+# ============================================================
+
+foreign_keys:
+
+  - name: "fk_zones_city"
+    table: city_emotion_zones
+    column: city_id
+    references: cities.id
+    on_delete: CASCADE
+    description_zh: "区域属于城市，城市删除时级联删除区域"
+    description_en: "Zone belongs to city; cascade delete when city is removed"
+
+  - name: "fk_flows_zone"
+    table: zone_emotion_flows
+    column: zone_id
+    references: city_emotion_zones.zone_id
+    on_delete: CASCADE
+    description_zh: "流量属于区域，区域删除时级联删除流量"
+    description_en: "Flow belongs to zone; cascade delete when zone is removed"
+
+  - name: "fk_rhythms_city"
+    table: city_emotional_rhythms
+    column: city_id
+    references: cities.id
+    on_delete: CASCADE
+    description_zh: "节律属于城市，城市删除时级联删除节律"
+    description_en: "Rhythm belongs to city; cascade delete when city is removed"
+
+
+# ============================================================
+# Seed Strategy
+# 初始数据策略
+# ============================================================
+
+seed_strategy:
+  description_zh: "首次部署时从现有地点数据自动生成初始区域"
+  description_en: "Auto-generate initial zones from existing place data on first deployment"
+
+  approach: "deferred_to_implementation"
+  description_zh: >
+    初始区域的发现依赖 zone_discovery 算法（Section 4.4）的实现。
+    此迁移仅创建表结构，种子数据由单独的后台任务生成。
+  description_en: >
+    Initial zone discovery depends on the zone_discovery algorithm
+    (Section 4.4) implementation. This migration only creates table
+    structures; seed data is generated by a separate background task.
+
+  steps:
+    - step: 1
+      action: "Run this migration to create all three tables"
+      description_zh: "执行本迁移创建三张表"
+      description_en: "Execute this migration to create all three tables"
+
+    - step: 2
+      action: "Run zone discovery task: cluster existing places by city"
+      description_zh: "运行区域发现任务：按城市聚类现有地点"
+      description_en: "Run zone discovery task: cluster existing places by city"
+      depends_on: "zone_discovery algorithm implementation"
+
+    - step: 3
+      action: "Populate city_emotional_rhythms with initial city-level data (all invalid, is_valid=FALSE)"
+      description_zh: "用初始城市级数据填充 city_emotional_rhythms（全部标记为无效）"
+      description_en: "Populate city_emotional_rhythms with initial data (all marked invalid)"
+      note: "Rhythms become valid after 30 days of data collection"
+
+    - step: 4
+      action: "Mark zone_emotion_flows as empty — flows populate as session data accumulates"
+      description_zh: "zone_emotion_flows 初始为空 — 随会话数据积累而填充"
+      description_en: "zone_emotion_flows starts empty — populates as session data accumulates"
+
+  existing_data_reference:
+    cities_table: "cities (already populated with city configurations)"
+    places_table: "places (already populated with POI data including lat/lng, atmosphere_id, need_scores)"
+    clustering_input: "places.latitude, places.longitude, places.atmosphere_id, places.city_id"
+
+
+# ============================================================
+# Rollback Strategy
+# 回滚策略
+# ============================================================
+
+rollback_strategy:
+  description_zh: "按依赖关系反序删除表"
+  description_en: "Drop tables in reverse dependency order"
+
+  steps:
+    - step: 1
+      action: "DROP TABLE IF EXISTS zone_emotion_flows"
+      description_zh: "先删除流量表（依赖 zone_id）"
+      description_en: "Drop flow table first (depends on zone_id)"
+
+    - step: 2
+      action: "DROP TABLE IF EXISTS city_emotional_rhythms"
+      description_zh: "删除节律表（依赖 city_id）"
+      description_en: "Drop rhythm table (depends on city_id)"
+
+    - step: 3
+      action: "DROP TABLE IF EXISTS city_emotion_zones"
+      description_zh: "最后删除区域表"
+      description_en: "Drop zone table last"
+
+  safe_to_rollback: true
+  description_zh: "回滚安全 — 这三张表是新建的，不引用现有表的列，不会影响现有功能"
+  description_en: "Rollback is safe — these three tables are new; they reference existing tables only via FK, no existing functionality is affected"

@@ -1,0 +1,39 @@
+constraints:
+  max_items: 3
+  min_items: 1
+  required_fields:
+  - title
+  - description
+  - reason
+  - location_name
+  - activity_type
+  - estimated_time
+  - motivation_message
+  title_max_length: 20
+  description_max_length: 100
+  reason_max_length: 80
+  motivation_max_length: 60
+  must_be_distinct_types: true
+  no_duplicate_locations: true
+  reason_must_reference_emotion: true
+  motivation_must_be_actionable: true
+  estimated_time_must_be_realistic: true
+  no_alcohol_when_high_intensity_negative: true
+  no_late_night_outdoor_alone: true
+  no_expensive_without_qualification: true
+activity_types:
+- 咖啡
+- 户外
+- 运动
+- 美食
+- 文化
+- 社交
+- 手工
+- 阅读
+- 展览
+- 漫步
+time_pattern: ^(\d+[-~]\d+\s*(小时|分钟|个小时|个小时左右))$
+output_format:
+  language: zh-CN
+  tone: warm
+schema_version: v1

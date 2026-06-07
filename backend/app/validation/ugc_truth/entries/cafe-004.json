@@ -1,0 +1,19 @@
+{
+  "poi_id": "cafe-004",
+  "poi_name": "网红打卡咖啡馆",
+  "poi_category": "cafe",
+  "reviews": [
+    "拍照好看但人太多了",
+    "等了半小时才有位子",
+    "饮品颜值高但味道一般",
+    "适合拍照不适合久坐"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.15,
+    "crowd_score": 0.9,
+    "wait_risk": 0.85,
+    "solo_friendly": 0.3,
+    "date_friendly": 0.55,
+    "recovery_value": 0.2
+  }
+}

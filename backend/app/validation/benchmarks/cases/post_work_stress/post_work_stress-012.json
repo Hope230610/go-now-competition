@@ -1,0 +1,18 @@
+{
+  "id": "POST_WORK_STRESS-012",
+  "scene_type": "post_work_stress",
+  "user_input": "下班了但是不想动，就想找个地方静静地待着",
+  "emotion_tag": "lethargic",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 50,
+    "duration_minutes": 90,
+    "walking_preference": "minimal"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "cafe"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

@@ -1,0 +1,5 @@
+name: runtime-causality-reconstruction
+schema: spec-driven
+status: proposed
+created: 2026-05-20
+description: "Rebuild runtime causality: feedback → aggregation → behavioral state mutation → adaptive recommendation. Fix scoring break, introduce cross-session behavioral context."

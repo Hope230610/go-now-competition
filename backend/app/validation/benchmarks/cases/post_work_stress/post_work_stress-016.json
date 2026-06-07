@@ -1,0 +1,18 @@
+{
+  "id": "POST_WORK_STRESS-016",
+  "scene_type": "post_work_stress",
+  "user_input": "今天和客户谈判谈崩了，需要转换心情",
+  "emotion_tag": "disappointed",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 150,
+    "duration_minutes": 120
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park",
+      "restaurant"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

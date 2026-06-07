@@ -1,0 +1,19 @@
+{
+  "poi_id": "rest-006",
+  "poi_name": "素菜馆",
+  "poi_category": "restaurant",
+  "reviews": [
+    "环境清幽",
+    "菜品精致",
+    "适合养生",
+    "人少很安静"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.85,
+    "crowd_score": 0.2,
+    "wait_risk": 0.15,
+    "solo_friendly": 0.75,
+    "date_friendly": 0.5,
+    "recovery_value": 0.75
+  }
+}

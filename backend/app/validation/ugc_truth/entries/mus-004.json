@@ -1,0 +1,19 @@
+{
+  "poi_id": "mus-004",
+  "poi_name": "美术馆",
+  "poi_category": "museum",
+  "reviews": [
+    "环境很安静",
+    "适合一个人看展",
+    "灯光很有氛围",
+    "人不多"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.85,
+    "crowd_score": 0.25,
+    "wait_risk": 0.1,
+    "solo_friendly": 0.85,
+    "date_friendly": 0.55,
+    "recovery_value": 0.8
+  }
+}

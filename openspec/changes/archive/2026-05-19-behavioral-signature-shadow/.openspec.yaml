@@ -1,0 +1,5 @@
+name: behavioral-signature-shadow
+schema: spec-driven
+status: proposed
+created: 2026-05-19
+description: "6C-B: Semantic Shadow Architecture — behavioral signatures as observational-only interpretive metadata"

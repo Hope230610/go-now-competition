@@ -1,0 +1,20 @@
+{
+  "id": "POST_WORK_STRESS-009",
+  "scene_type": "post_work_stress",
+  "user_input": "开了一天会，耳朵都快起茧了，想安静待会儿",
+  "emotion_tag": "overwhelmed",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 60,
+    "duration_minutes": 60,
+    "queue_tolerance": "none",
+    "companions": "solo"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "bookstore",
+      "park"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

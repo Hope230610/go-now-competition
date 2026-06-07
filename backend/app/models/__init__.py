@@ -1,0 +1,136 @@
+from app.models.base import Base
+from app.models.user import User, UserCollection
+from app.models.emotion import (
+    EmotionSession,
+    EmotionSnapshot,
+    EmotionAnalysis,
+    Scenario,
+)
+from app.models.recommendation import (
+    Recommendation,
+    RecommendationItem,
+    ExplainabilityRecord,
+    MotivationMessage,
+)
+from app.models.recommendation.recommendation_feedback import RecommendationFeedback
+from app.models.ai import AIReasoningTrace
+from app.models.infra import InteractionLog
+from app.models.behavior import UserBehaviorState, BehaviorPolicyLog
+from app.models.behavior.behavior_event import UserBehaviorEvent
+from app.models.behavior.action_session import ActionSession
+from app.models.experiment import (
+    ExperimentConfig,
+    UserAssignment,
+    ExperimentDefinition,
+    DimensionVariant,
+    VariantAssignment,
+    ExposureRecord,
+    AttributionRecord,
+    LearningInsight,
+)
+from app.models.identity import Identity, DeviceIdentity, RuntimeSession
+from app.models.safety import SafetyState
+from app.models.discovery import (
+    Atmosphere,
+    BehaviorAffordance,
+    City,
+    EmotionSceneRule,
+    Place,
+    PlaceEmotion,
+    PlaceScene,
+    PlaceAtmosphereEdge,
+    AtmosphereEmotionEdge,
+    EmotionNeedEdge,
+    NeedSceneEdge,
+    RecommendationExplainability,
+    Scene,
+    SceneArchetypeBridge,
+    SceneResolutionLog,
+)
+from app.models.runtime import (
+    RuntimeMetricRecord,
+    FreshnessAdjustmentRecord,
+    PromptDriftSnapshot,
+    RecoveryCycleProfile,
+    LongitudinalPreferenceState,
+    TemporalBehaviorProfile,
+    OutcomeEvaluationRecord,
+    PendingEvaluation,
+    RewardSignal,
+    RealityCalibrationRecord,
+    GovernanceAuditLogEntry,
+    RuntimeCapabilityState,
+    ShadowPolicyLogEntry,
+)
+from app.models.preferences import PreferenceSignal
+from app.models.infra import ScoringWeightConfig
+from app.models.route import RouteEvent, UGCFeature, UserPreferenceProfile, PlaceEmotionProfile, RoutePlan, RouteStop
+
+__all__ = [
+    "Base",
+    "User",
+    "UserCollection",
+    "EmotionSession",
+    "EmotionSnapshot",
+    "EmotionAnalysis",
+    "Scenario",
+    "Recommendation",
+    "RecommendationItem",
+    "ExplainabilityRecord",
+    "MotivationMessage",
+    "RecommendationFeedback",
+    "AIReasoningTrace",
+    "InteractionLog",
+    "UserBehaviorState",
+    "BehaviorPolicyLog",
+    "UserBehaviorEvent",
+    "ActionSession",
+    "Identity",
+    "DeviceIdentity",
+    "RuntimeSession",
+    "SafetyState",
+    "BehaviorAffordance",
+    "City",
+    "EmotionSceneRule",
+    "Place",
+    "PlaceEmotion",
+    "PlaceScene",
+    "PlaceAtmosphereEdge",
+    "AtmosphereEmotionEdge",
+    "EmotionNeedEdge",
+    "NeedSceneEdge",
+    "RecommendationExplainability",
+    "Scene",
+    "SceneArchetypeBridge",
+    "SceneResolutionLog",
+    "Atmosphere",
+    "ScoringWeightConfig",
+    "ExperimentConfig",
+    "UserAssignment",
+    "ExperimentDefinition",
+    "DimensionVariant",
+    "VariantAssignment",
+    "ExposureRecord",
+    "AttributionRecord",
+    "LearningInsight",
+    "RuntimeMetricRecord",
+    "FreshnessAdjustmentRecord",
+    "PromptDriftSnapshot",
+    "RecoveryCycleProfile",
+    "LongitudinalPreferenceState",
+    "TemporalBehaviorProfile",
+    "OutcomeEvaluationRecord",
+    "PendingEvaluation",
+    "RewardSignal",
+    "RealityCalibrationRecord",
+    "GovernanceAuditLogEntry",
+    "RuntimeCapabilityState",
+    "ShadowPolicyLogEntry",
+    "PreferenceSignal",
+    "RouteEvent",
+    "UGCFeature",
+    "UserPreferenceProfile",
+    "PlaceEmotionProfile",
+    "RoutePlan",
+    "RouteStop",
+]

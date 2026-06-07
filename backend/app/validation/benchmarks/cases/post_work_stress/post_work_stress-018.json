@@ -1,0 +1,19 @@
+{
+  "id": "POST_WORK_STRESS-018",
+  "scene_type": "post_work_stress",
+  "user_input": "开完绩效面谈心情复杂，想找个地方想想",
+  "emotion_tag": "conflicted",
+  "difficulty": "hard",
+  "constraints": {
+    "budget_yuan": 60,
+    "duration_minutes": 90,
+    "companions": "solo"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "cafe",
+      "park"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

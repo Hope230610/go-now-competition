@@ -1,0 +1,20 @@
+{
+  "id": "SOLO_RELAX-004",
+  "scene_type": "solo_relax",
+  "user_input": "心情有点低落，想一个人待会儿，但不想在家",
+  "emotion_tag": "melancholy",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 40,
+    "duration_minutes": 90,
+    "companions": "solo",
+    "queue_tolerance": "none"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park",
+      "bookstore"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

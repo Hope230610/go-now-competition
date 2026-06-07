@@ -1,0 +1,215 @@
+# Go Now — Archetype Validation Rules
+# CI-only validation for archetype YAML files
+# schema_version: archetype_validation_v1
+
+schema_version: "archetype_validation_v1"
+
+# ============================================================
+# Check 1: Schema Completeness
+# ============================================================
+schema_completeness:
+  description: "All required fields must be present in archetype YAML"
+
+  required_fields:
+    - field: id
+      type: string
+      format: "snake_case, unique across all archetypes"
+
+    - field: name_zh
+      type: string
+      min_length: 1
+      max_length: 20
+
+    - field: description
+      type: string
+      min_length: 1
+      max_length: 100
+
+    - field: dimensions
+      type: object
+      required_keys:
+        - stimulation
+        - social_pressure
+        - recovery_alignment
+        - decision_weight
+        - physical_demand
+
+    - field: emotional_tags
+      type: list
+      min_entries: 1
+      entry_type: string
+
+    - field: safety_profile
+      type: object
+      required_keys:
+        - stimulation_cap
+        - risk_level
+
+    - field: tags
+      type: list
+      min_entries: 1
+      entry_type: string
+
+    - field: taxonomy_tier1
+      type: string
+      references: "taxonomy.orientations"
+
+    - field: taxonomy_tier2
+      type: string
+      references: "taxonomy.clusters[tier1]"
+
+# ============================================================
+# Check 2: Dimension Vocabulary Validation
+# ============================================================
+vocabulary_validation:
+  description: "Dimension values must be in the emotion space vocabulary"
+
+  dimensions:
+    stimulation:
+      allowed_values: [quiet, calm, moderate, vibrant]
+
+    social_pressure:
+      allowed_values: [solo_friendly, low, mixed, social, crowded]
+
+    recovery_alignment:
+      allowed_values: [draining, neutral, restoring]
+
+    decision_weight:
+      allowed_values: [zero_effort, low, medium, planning]
+
+    physical_demand:
+      allowed_values: [sedentary, light, active]
+
+# ============================================================
+# Check 3: Taxonomy Placement Validation
+# ============================================================
+taxonomy_validation:
+  description: "Archetype must be placed in valid taxonomy tier"
+
+  tier1_orientations:
+    - recovery_oriented
+    - stimulation_seeking
+    - grounding
+    - movement
+    - social_connection
+    - solitude
+
+  tier2_clusters:
+    recovery_oriented:
+      - restorative_low_stim
+      - restorative_sensory
+      - restorative_social_gentle
+
+    stimulation_seeking:
+      - stimulation_cultural
+      - stimulation_dynamic
+      - stimulation_exploration
+
+    grounding:
+      - grounding_movement
+      - grounding_sensory
+      - grounding_nature
+
+    movement:
+      - movement_exploration
+      - movement_routine
+      - movement_social
+
+    social_connection:
+      - social_ambient
+      - social_active
+      - social_gentle
+
+    solitude:
+      - solitude_indoor
+      - solitude_outdoor
+      - solitude_creative
+
+  cardinality_rules:
+    min_per_tier1: 1
+    max_per_tier1: 5
+
+# ============================================================
+# Check 4: Uniqueness Constraints
+# ============================================================
+uniqueness_validation:
+  description: "No duplicate dimension profiles within the same cluster"
+
+  scope: taxonomy_tier2
+  check: dimensions
+
+  rules:
+    - rule_id: UNIQ-001
+      description: "Dimension profile must differ from all archetypes in same cluster"
+      check: "at least 1 dimension value must differ"
+      severity: error
+
+    - rule_id: UNIQ-002
+      description: "ID must be unique across all archetypes"
+      check: "no duplicate id values"
+      severity: error
+
+    - rule_id: UNIQ-003
+      description: "Display name (name_zh) should be unique"
+      check: "no duplicate name_zh values"
+      severity: warning
+
+# ============================================================
+# Check 5: Safety Profile Consistency
+# ============================================================
+safety_consistency:
+  description: "Safety profile must be consistent with archetype dimensions"
+
+  rules:
+    - rule_id: SAFE-001
+      description: "stimulation_cap must be >= dimensions.stimulation"
+      check: >
+        vocabulary_index(safety_profile.stimulation_cap) >=
+        vocabulary_index(dimensions.stimulation)
+      severity: error
+      dimension_ordering:
+        stimulation: [quiet, calm, moderate, vibrant]
+
+    - rule_id: SAFE-002
+      description: "risk_level must be one of: low, medium, high"
+      check: "safety_profile.risk_level in [low, medium, high]"
+      severity: error
+
+    - rule_id: SAFE-003
+      description: "risk_level=low requires stimulation <= moderate"
+      condition: "safety_profile.risk_level == low"
+      check: "vocabulary_index(dimensions.stimulation) <= vocabulary_index(moderate)"
+      severity: error
+      dimension_ordering:
+        stimulation: [quiet, calm, moderate, vibrant]
+
+    - rule_id: SAFE-004
+      description: "emotional_contraindications must not overlap with emotional_tags"
+      check: "intersection(safety_profile.emotional_contraindications, emotional_tags) == []"
+      severity: error
+      note: "Cannot serve an emotion you explicitly contraindicate"
+
+    - rule_id: SAFE-005
+      description: "max_suggested_duration_min must be positive and <= 480"
+      condition: "safety_profile.max_suggested_duration_min exists"
+      check: "0 < safety_profile.max_suggested_duration_min <= 480"
+      severity: error
+
+# ============================================================
+# Validation Output Schema
+# ============================================================
+validation_output:
+  archetype_id: string
+  status: "passed | failed"
+  checks:
+    - name: string
+      status: "passed | failed | warning"
+      errors: list[string]
+      warnings: list[string]
+  summary:
+    total_checks: integer
+    passed: integer
+    failed: integer
+    warnings: integer
+  overall_status: "passed | failed"
+  note: "overall_status = failed if any check = failed"

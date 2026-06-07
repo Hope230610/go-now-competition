@@ -1,0 +1,19 @@
+{
+  "poi_id": "rest-008",
+  "poi_name": "深夜食堂",
+  "poi_category": "restaurant",
+  "reviews": [
+    "深夜还有得吃",
+    "老板很温暖",
+    "一个人吃也不尴尬",
+    "拉面很好吃"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.7,
+    "crowd_score": 0.25,
+    "wait_risk": 0.2,
+    "solo_friendly": 0.9,
+    "date_friendly": 0.35,
+    "recovery_value": 0.75
+  }
+}

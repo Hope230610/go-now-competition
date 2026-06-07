@@ -1,0 +1,19 @@
+{
+  "poi_id": "park-008",
+  "poi_name": "人才公园",
+  "poi_category": "park",
+  "reviews": [
+    "夜景很美",
+    "适合散步",
+    "晚上人比较多",
+    "灯光很漂亮"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.45,
+    "crowd_score": 0.55,
+    "wait_risk": 0.05,
+    "solo_friendly": 0.65,
+    "date_friendly": 0.7,
+    "recovery_value": 0.6
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "RAINY_DAY-019",
+  "scene_type": "rainy_day",
+  "user_input": "雨天想去做手工DIY",
+  "emotion_tag": "crafty",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 200,
+    "duration_minutes": 150,
+    "weather": "rainy"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "creative_space"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

@@ -1,0 +1,114 @@
+# Go Now — Intervention Strategy Model
+# 干预策略定义：基于认知状态选择合适的行为干预方式
+# schema_version: intervention_v1
+
+schema_version: "intervention_v1"
+
+# 干预策略定义
+intervention_strategies:
+  - id: low_pressure_activation
+    description: "低压力激活策略"
+    description_en: "Low Pressure Activation"
+    applies_when:
+      recovery_need: [high, critical]
+      decision_tolerance: [none, minimal, low]
+    behavior_goal: "最小行动启动"
+    behavior_goal_en: "Minimal action initiation"
+    constraints:
+      max_duration_minutes: 60
+      max_decision_points: 1
+      requires_external_motivation: false
+      allowed_scene_types: [rest, cafe, nature]
+      forbidden_scene_types: [exercise, adventure, social]
+    recommendation_style:
+      tone: "gentle, non-demanding"
+      framing: "optional, no pressure"
+      example_phrases: ["也许可以...", "如果你愿意的话...", "不急..."]
+
+  - id: gentle_accompaniment
+    description: "温和陪伴策略"
+    description_en: "Gentle Accompaniment"
+    applies_when:
+      social_tolerance: [minimal, moderate]
+      recovery_need: [mild, moderate]
+    behavior_goal: "舒适陪伴"
+    behavior_goal_en: "Comfortable accompaniment"
+    constraints:
+      max_duration_minutes: 90
+      max_decision_points: 2
+      social_interaction_level: low
+      allowed_scene_types: [cafe, rest, nature, comfort]
+      forbidden_scene_types: [exercise, adventure]
+    recommendation_style:
+      tone: "warm, understanding"
+      framing: "companion, not pusher"
+      example_phrases: ["找一个安静的地方...", "给自己一点时间..."]
+
+  - id: exploration_push
+    description: "探索推动策略"
+    description_en: "Exploration Push"
+    applies_when:
+      energy_level: [high, vibrant]
+      stimulation_tolerance: [high]
+      recovery_need: [none, mild]
+    behavior_goal: "新鲜体验"
+    behavior_goal_en: "Fresh experience"
+    constraints:
+      max_duration_minutes: 180
+      max_decision_points: 3
+      allows_adventure: true
+      allows_high_stimulation: true
+      allowed_scene_types: [adventure, social, exercise, creative, nature]
+      forbidden_scene_types: []
+    recommendation_style:
+      tone: "enthusiastic, inviting"
+      framing: "opportunity, not obligation"
+      example_phrases: ["试试看...", "发现一个有趣的地方..."]
+
+  - id: social_connection
+    description: "社交连接策略"
+    description_en: "Social Connection"
+    applies_when:
+      social_tolerance: [high, craving]
+    behavior_goal: "人际连接"
+    behavior_goal_en: "Human connection"
+    constraints:
+      max_duration_minutes: 120
+      max_decision_points: 2
+      social_interaction_level: high
+      allowed_scene_types: [social, cafe, comfort]
+      forbidden_scene_types: []
+    recommendation_style:
+      tone: "friendly, inclusive"
+      framing: "connection opportunity"
+      example_phrases: ["找个人聊聊...", "去一个有人气的地方..."]
+
+  - id: default_accompaniment
+    description: "默认陪伴策略"
+    description_en: "Default Accompaniment"
+    applies_when: {}  # 默认策略
+    behavior_goal: "温和陪伴"
+    behavior_goal_en: "Gentle accompaniment"
+    constraints:
+      max_duration_minutes: 120
+      max_decision_points: 2
+      allowed_scene_types: [rest, cafe, nature, comfort, creative]
+      forbidden_scene_types: []
+    recommendation_style:
+      tone: "neutral, supportive"
+      framing: "suggestion, no pressure"
+      example_phrases: ["可以考虑...", "或者..."]
+
+# 策略选择优先级
+strategy_selection_priority:
+  - condition: "recovery_need == critical"
+    strategy: "low_pressure_activation"
+  - condition: "recovery_need == high"
+    strategy: "low_pressure_activation"
+  - condition: "social_tolerance == craving"
+    strategy: "social_connection"
+  - condition: "recovery_need == moderate"
+    strategy: "gentle_accompaniment"
+  - condition: "energy_level == vibrant AND stimulation_tolerance == high"
+    strategy: "exploration_push"
+  - default: "default_accompaniment"

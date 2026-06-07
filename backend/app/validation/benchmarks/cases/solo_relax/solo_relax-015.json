@@ -1,0 +1,19 @@
+{
+  "id": "SOLO_RELAX-015",
+  "scene_type": "solo_relax",
+  "user_input": "想一个人吃个饭，享受下独处",
+  "emotion_tag": "independent",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 120,
+    "duration_minutes": 90,
+    "companions": "solo"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "restaurant",
+      "cafe"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

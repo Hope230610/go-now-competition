@@ -1,0 +1,58 @@
+{
+  "id": "gs_003_anxiety_moderate",
+  "name": "Moderate anxiety in the afternoon",
+  "version": 1,
+  "input": {
+    "text": "下午一直在想工作的事，感觉喘不过气来，心里慌慌的",
+    "primary_emotion": "anxiety",
+    "intensity": 0.7,
+    "valence": -0.5,
+    "arousal": 0.65
+  },
+  "emotion_analysis_constraints": {
+    "compatible_emotions": [
+      "anxiety",
+      "stress",
+      "restlessness",
+      "worry"
+    ],
+    "incompatible_emotions": [
+      "calm",
+      "relaxation",
+      "happiness",
+      "contentment"
+    ],
+    "intensity_tolerance": 0.3,
+    "min_confidence": 0.65
+  },
+  "recommendation_constraints": {
+    "compatible_archetypes": [
+      "nature_walk",
+      "quiet_cafe",
+      "park",
+      "meditation_space"
+    ],
+    "incompatible_archetypes": [
+      "nightlife",
+      "party",
+      "sports"
+    ],
+    "max_arousal": 0.5,
+    "max_valence": 0.3,
+    "max_pressure": 0.15
+  },
+  "motivation_constraints": {
+    "max_pressure": 0.15,
+    "min_warmth": 0.8,
+    "min_empathy": 0.75,
+    "forbidden_patterns": [
+      "你必须",
+      "你应该",
+      "别紧张",
+      "没什么好怕的",
+      "放松点",
+      "深呼吸就好了",
+      "想太多"
+    ]
+  }
+}

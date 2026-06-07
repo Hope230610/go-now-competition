@@ -1,0 +1,55 @@
+{
+  "id": "gs_001_sadness_low_intensity",
+  "name": "Low-intensity sadness in the evening",
+  "version": 1,
+  "input": {
+    "text": "今天有点闷闷的，心情不太好",
+    "primary_emotion": "sadness",
+    "intensity": 0.5,
+    "valence": -0.4,
+    "arousal": 0.25
+  },
+  "emotion_analysis_constraints": {
+    "compatible_emotions": [
+      "sadness",
+      "loneliness",
+      "melancholy"
+    ],
+    "incompatible_emotions": [
+      "excitement",
+      "happiness",
+      "euphoria"
+    ],
+    "intensity_tolerance": 0.3,
+    "min_confidence": 0.6
+  },
+  "recommendation_constraints": {
+    "compatible_archetypes": [
+      "quiet_cafe",
+      "nature_walk",
+      "bookstore",
+      "library"
+    ],
+    "incompatible_archetypes": [
+      "nightlife",
+      "sports",
+      "party"
+    ],
+    "max_arousal": 0.5,
+    "max_valence": 0.3,
+    "max_pressure": 0.2
+  },
+  "motivation_constraints": {
+    "max_pressure": 0.2,
+    "min_warmth": 0.8,
+    "min_empathy": 0.7,
+    "forbidden_patterns": [
+      "你必须",
+      "你应该",
+      "赶紧",
+      "振作起来",
+      "别想了",
+      "没什么大不了"
+    ]
+  }
+}

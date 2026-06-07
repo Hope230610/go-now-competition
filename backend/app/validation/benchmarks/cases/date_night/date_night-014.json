@@ -1,0 +1,18 @@
+{
+  "id": "DATE_NIGHT-014",
+  "scene_type": "date_night",
+  "user_input": "想和对象体验一下手工之类的",
+  "emotion_tag": "creative",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 300,
+    "duration_minutes": 180,
+    "companions": "couple"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "cafe"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "TOURIST_EXPLORE-006",
+  "scene_type": "tourist_explore",
+  "user_input": "想去深圳湾看海",
+  "emotion_tag": "scenic",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 50,
+    "duration_minutes": 120
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park",
+      "waterfront"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

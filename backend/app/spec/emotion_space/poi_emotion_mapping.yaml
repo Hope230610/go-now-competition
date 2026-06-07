@@ -1,0 +1,244 @@
+# Go Now — POI Category → Emotion Mapping
+# Rule-based mapping from POI categories to emotion labels + weights
+# Used by emotion_tag_mapper.py for automatic place emotion tagging
+# schema_version: poi_emotion_mapping_v1
+
+schema_version: "poi_emotion_mapping_v1"
+
+# Primary emotion labels (from Go Now emotion taxonomy):
+# 安慰 (comfort), 放松 (relaxation), 释放 (release), 探索 (exploration),
+# 治愈 (healing), 刺激 (stimulation), 回忆 (nostalgia)
+
+mappings:
+  # === 咖啡/饮品 ===
+  咖啡厅:
+    emotions:
+      - label: 安慰
+        weight: 0.8
+        reason: "安静的咖啡馆适合独处和放松"
+      - label: 治愈
+        weight: 0.6
+        reason: "温暖的环境有助于情绪恢复"
+    archetype_fit: quiet_cafe
+
+  茶馆:
+    emotions:
+      - label: 放松
+        weight: 0.8
+        reason: "茶馆氛围宁静，适合慢节奏"
+      - label: 回忆
+        weight: 0.5
+        reason: "传统茶文化唤起怀旧感"
+
+  # === 餐饮 ===
+  餐厅:
+    emotions:
+      - label: 安慰
+        weight: 0.6
+        reason: "美食是情绪的直接慰藉"
+      - label: 放松
+        weight: 0.5
+
+  小吃:
+    emotions:
+      - label: 安慰
+        weight: 0.7
+        reason: "街头小吃带来简单快乐"
+      - label: 探索
+        weight: 0.5
+        reason: "发现新小吃是一种探索"
+
+  # === 文化/学习 ===
+  书店:
+    emotions:
+      - label: 放松
+        weight: 0.8
+        reason: "书店是安静的独处空间"
+      - label: 探索
+        weight: 0.6
+        reason: "书籍带来思想的探索"
+      - label: 治愈
+        weight: 0.5
+    archetype_fit: quiet_cafe
+
+  图书馆:
+    emotions:
+      - label: 放松
+        weight: 0.7
+      - label: 治愈
+        weight: 0.6
+        reason: "安静环境有助于情绪平复"
+
+  博物馆:
+    emotions:
+      - label: 探索
+        weight: 0.8
+        reason: "博物馆是知识和文化的探索"
+      - label: 回忆
+        weight: 0.6
+        reason: "历史展品唤起回忆和思考"
+
+  美术馆:
+    emotions:
+      - label: 探索
+        weight: 0.7
+      - label: 治愈
+        weight: 0.6
+        reason: "艺术欣赏有治愈效果"
+      - label: 放松
+        weight: 0.5
+
+  # === 自然/户外 ===
+  公园:
+    emotions:
+      - label: 放松
+        weight: 0.9
+        reason: "公园是天然的放松场所"
+      - label: 治愈
+        weight: 0.7
+        reason: "自然环境有助于情绪恢复"
+    archetype_fit: slow_walk
+
+  植物园:
+    emotions:
+      - label: 放松
+        weight: 0.8
+      - label: 治愈
+        weight: 0.7
+        reason: "植物园的自然氛围有治愈力"
+
+  风景名胜:
+    emotions:
+      - label: 探索
+        weight: 0.8
+      - label: 回忆
+        weight: 0.6
+        reason: "名胜古迹唤起历史回忆"
+
+  # === 运动/健身 ===
+  健身房:
+    emotions:
+      - label: 释放
+        weight: 0.9
+        reason: "运动是情绪释放的最佳方式"
+      - label: 刺激
+        weight: 0.6
+    archetype_fit: active_outdoor
+
+  球馆:
+    emotions:
+      - label: 释放
+        weight: 0.8
+      - label: 刺激
+        weight: 0.7
+        reason: "球类运动带来竞技刺激"
+
+  游泳馆:
+    emotions:
+      - label: 放松
+        weight: 0.7
+      - label: 释放
+        weight: 0.6
+        reason: "游泳是全身放松的运动"
+
+  # === 购物/生活 ===
+  花店:
+    emotions:
+      - label: 治愈
+        weight: 0.8
+        reason: "鲜花带来自然的治愈感"
+      - label: 安慰
+        weight: 0.6
+
+  市场:
+    emotions:
+      - label: 探索
+        weight: 0.7
+        reason: "市场是生活的探索场"
+      - label: 刺激
+        weight: 0.5
+        reason: "热闹的市场带来感官刺激"
+
+  # === 娱乐 ===
+  电影院:
+    emotions:
+      - label: 放松
+        weight: 0.7
+        reason: "观影是轻松的娱乐方式"
+      - label: 探索
+        weight: 0.5
+        reason: "电影带来故事的探索"
+
+  剧场:
+    emotions:
+      - label: 探索
+        weight: 0.7
+      - label: 回忆
+        weight: 0.5
+        reason: "戏剧表演唤起情感共鸣"
+
+  KTV:
+    emotions:
+      - label: 释放
+        weight: 0.9
+        reason: "唱歌是强烈的情绪释放"
+      - label: 刺激
+        weight: 0.7
+
+  # === 住宿/休息 ===
+  酒店:
+    emotions:
+      - label: 放松
+        weight: 0.6
+      - label: 安慰
+        weight: 0.5
+
+  民宿:
+    emotions:
+      - label: 放松
+        weight: 0.7
+      - label: 回忆
+        weight: 0.5
+        reason: "民宿有独特的在地记忆"
+
+# Fallback for unmapped categories — LLM will be used
+fallback:
+  use_llm: true
+  confidence_threshold: 0.7
+  default_emotions:
+    - label: 放松
+      weight: 0.5
+
+# P2: Contextual attributes for place-emotion matching
+# Used by PlaceEmotion.contextual_attrs JSONB field
+contextual_attrs:
+  atmosphere:
+    - quiet
+    - lively
+    - serene
+    - energetic
+    - cozy
+    - modern
+  crowd_level:
+    - empty
+    - low
+    - moderate
+    - busy
+    - packed
+  setting:
+    - indoor
+    - outdoor
+    - semi-outdoor
+  noise_level:
+    - silent
+    - low
+    - moderate
+    - loud
+
+# P2: Contextual boost/penalty rules
+# When user scenario context matches place contextual_attrs
+contextual_matching:
+  atmosphere_match_boost: 0.05
+  atmosphere_mismatch_penalty: -0.10
+  crowd_match_boost: 0.03
+  setting_match_boost: 0.02

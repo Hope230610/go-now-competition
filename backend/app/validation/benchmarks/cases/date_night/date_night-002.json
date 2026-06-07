@@ -1,0 +1,20 @@
+{
+  "id": "DATE_NIGHT-002",
+  "scene_type": "date_night",
+  "user_input": "第一次约会，有点紧张，想找氛围好的地方",
+  "emotion_tag": "nervous",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 200,
+    "duration_minutes": 180,
+    "queue_tolerance": "low",
+    "companions": "couple"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "cafe",
+      "restaurant"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

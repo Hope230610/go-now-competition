@@ -1,0 +1,19 @@
+{
+  "poi_id": "rest-003",
+  "poi_name": "河边小酒馆",
+  "poi_category": "restaurant",
+  "reviews": [
+    "氛围很浪漫",
+    "适合约会",
+    "鸡尾酒好喝",
+    "晚上有驻唱"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.45,
+    "crowd_score": 0.5,
+    "wait_risk": 0.35,
+    "solo_friendly": 0.4,
+    "date_friendly": 0.9,
+    "recovery_value": 0.6
+  }
+}

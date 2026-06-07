@@ -1,0 +1,20 @@
+{
+  "id": "RAINY_DAY-016",
+  "scene_type": "rainy_day",
+  "user_input": "雨天想找可以逛很久的书店",
+  "emotion_tag": "bookworm",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 100,
+    "duration_minutes": 120,
+    "weather": "rainy",
+    "companions": "solo"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "bookstore",
+      "cafe"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

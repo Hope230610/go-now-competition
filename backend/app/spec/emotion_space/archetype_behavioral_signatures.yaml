@@ -1,0 +1,135 @@
+# Go Now — Archetype Behavioral Signatures
+# 原型行为签名：解释性语义元数据
+# schema_version: behavioral_signatures_v1
+#
+# 这个文件属于 Plane B (Interpretive)。
+# 它使用解释性词汇描述原型的行为特征，不可被 runtime 直接消费。
+#
+# Vocabulary Contract:
+#   ALLOWED: environmental_texture, experiential_affordances,
+#            observed_behavioral_patterns, temporal_characteristics
+#   FORBIDDEN: risk, severity, threshold, contraindicated,
+#              suitable_for, safety_profile, behavioral_safety
+#
+# Governance:
+#   observation_only: true — 此文件不参与 runtime 决策。
+#   任何 bridge layer 需要进入 6D+ 治理阶段。
+
+schema_version: "behavioral_signatures_v1"
+
+observation_only: true
+
+signatures:
+
+  quiet_cafe:
+    environmental_texture:
+      - acoustically_soft
+      - socially_passive
+      - low_stimulation
+      - warm_ambiance
+    experiential_affordances:
+      - decompression
+      - passive_restoration
+      - emotional_buffering
+    observed_behavioral_patterns:
+      - extended_solitary_stay
+      - low_transition_frequency
+    temporal_characteristics:
+      - slow_paced
+      - non_interruptive
+    observation_only: true
+
+  slow_walk:
+    environmental_texture:
+      - open_air
+      - nature_present
+      - rhythmically_steady
+      - low_stimulation
+    experiential_affordances:
+      - decompression
+      - gentle_motion
+      - sensory_grounding
+    observed_behavioral_patterns:
+      - single_path_progression
+      - low_decision_density
+    temporal_characteristics:
+      - slow_paced
+      - continuous_flow
+    observation_only: true
+
+  cozy_rest:
+    environmental_texture:
+      - enclosed
+      - dimly_lit
+      - low_stimulation
+      - intimate
+    experiential_affordances:
+      - decompression
+      - passive_restoration
+      - emotional_buffering
+    observed_behavioral_patterns:
+      - extended_solitary_stay
+      - low_transition_frequency
+      - minimal_engagement
+    temporal_characteristics:
+      - slow_paced
+      - non_interruptive
+      - single_episode
+    observation_only: true
+
+  social_hub:
+    environmental_texture:
+      - socially_active
+      - moderate_stimulation
+      - acoustically_varied
+      - lively
+    experiential_affordances:
+      - social_reconnection
+      - ambient_engagement
+      - external_focus_shift
+    observed_behavioral_patterns:
+      - social_gravity
+      - moderate_engagement
+      - conversational_routing
+    temporal_characteristics:
+      - moderate_paced
+      - multi_episode
+    observation_only: true
+
+  active_outdoor:
+    environmental_texture:
+      - open_air
+      - nature_present
+      - high_stimulation
+      - dynamically_varied
+    experiential_affordances:
+      - active_engagement
+      - sensory_richness
+      - physical_discharge
+    observed_behavioral_patterns:
+      - increasing_engagement
+      - progressive_stimulation
+      - exploratory_movement
+    temporal_characteristics:
+      - variable_paced
+      - continuous_flow
+    observation_only: true
+
+  cultural_exploration:
+    environmental_texture:
+      - moderate_stimulation
+      - acoustically_varied
+      - culturally_layered
+      - visually_rich
+    experiential_affordances:
+      - creative_stimulation
+      - external_focus_shift
+      - passive_restoration
+    observed_behavioral_patterns:
+      - moderate_engagement
+      - selective_attention
+      - low_decision_density
+    temporal_characteristics:
+      - moderate_paced
+      - single_episode
+    observation_only: true

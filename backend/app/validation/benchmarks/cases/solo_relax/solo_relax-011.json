@@ -1,0 +1,20 @@
+{
+  "id": "SOLO_RELAX-011",
+  "scene_type": "solo_relax",
+  "user_input": "心情一般，想出去走走但不想太累",
+  "emotion_tag": "listless",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 50,
+    "duration_minutes": 60,
+    "companions": "solo",
+    "walking_preference": "minimal"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park",
+      "cafe"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

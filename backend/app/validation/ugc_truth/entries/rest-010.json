@@ -1,0 +1,19 @@
+{
+  "poi_id": "rest-010",
+  "poi_name": "私房菜",
+  "poi_category": "restaurant",
+  "reviews": [
+    "很有家的感觉",
+    "菜品有特色",
+    "位置不好找",
+    "适合小聚"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.7,
+    "crowd_score": 0.3,
+    "wait_risk": 0.25,
+    "solo_friendly": 0.5,
+    "date_friendly": 0.7,
+    "recovery_value": 0.65
+  }
+}

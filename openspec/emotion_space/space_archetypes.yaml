@@ -1,0 +1,72 @@
+# Go Now — Space Archetypes
+# 空间情绪原型：最小可用空间集合
+# schema_version: space_archetypes_v1
+
+schema_version: "space_archetypes_v1"
+
+archetypes:
+  quiet_cafe:
+    name_zh: "安静咖啡馆"
+    description: "低刺激、低社交、恢复性环境"
+    dimensions:
+      stimulation: calm
+      social_pressure: low
+      recovery_alignment: restoring
+      decision_weight: zero_effort
+      physical_demand: sedentary
+    tags: [familiar, warm, soft_lighting, solo_friendly]
+
+  slow_walk:
+    name_zh: "慢走路线"
+    description: "安静户外、轻度运动、恢复性"
+    dimensions:
+      stimulation: quiet
+      social_pressure: solo_friendly
+      recovery_alignment: restoring
+      decision_weight: zero_effort
+      physical_demand: light
+    tags: [outdoor, nature, soft_lighting]
+
+  cozy_rest:
+    name_zh: "舒适休息空间"
+    description: "极低刺激、短时恢复"
+    dimensions:
+      stimulation: quiet
+      social_pressure: solo_friendly
+      recovery_alignment: restoring
+      decision_weight: zero_effort
+      physical_demand: sedentary
+    tags: [short_duration, dim_warm, zero_planning]
+
+  social_hub:
+    name_zh: "社交空间"
+    description: "中高刺激、社交环境"
+    dimensions:
+      stimulation: moderate
+      social_pressure: social
+      recovery_alignment: neutral
+      decision_weight: medium
+      physical_demand: light
+    tags: [crowd, lively, mixed]
+
+  active_outdoor:
+    name_zh: "活跃户外"
+    description: "高刺激、高体力、探索性"
+    dimensions:
+      stimulation: vibrant
+      social_pressure: mixed
+      recovery_alignment: neutral
+      decision_weight: medium
+      physical_demand: active
+    tags: [outdoor, dynamic, energetic]
+
+  cultural_exploration:
+    name_zh: "文化探索"
+    description: "中等刺激、低社交、轻度决策"
+    dimensions:
+      stimulation: moderate
+      social_pressure: solo_friendly
+      recovery_alignment: neutral
+      decision_weight: low
+      physical_demand: light
+    tags: [quiet, familiar, soft_lighting, moderate_duration]

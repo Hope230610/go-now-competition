@@ -1,0 +1,187 @@
+# Go Now — Compound Need Expressions
+# 复合需求表达：当多个需求同时出现时的协调策略与场景偏好
+# schema_version: compound_needs_v1
+
+schema_version: "compound_needs_v1"
+
+compound_needs:
+  - id: quiet-social
+    label_zh: 安静社交
+    label_en: Quiet Social
+    description_zh: 渴望与人在一起但不想要高强度互动——需要低压力的社交空间
+    description_en: Want to be around people without high-intensity interaction — need low-pressure social spaces
+    component_needs:
+      - need_type: connection
+        min_weight: 0.3
+      - need_type: recovery
+        min_weight: 0.3
+    resolution_strategy: compromise
+    scene_preferences:
+      - scene_type: quiet_cafe
+        affinity_boost: 0.3
+      - scene_type: bookstore
+        affinity_boost: 0.25
+      - scene_type: community_garden
+        affinity_boost: 0.2
+      - scene_type: art_gallery
+        affinity_boost: 0.15
+    explanation_template_zh: "你想找人陪伴，但又不想太累——这种感受很常见。{scene_name}是一个可以安静待着、但又不完全独处的地方。"
+    explanation_template_en: "You want company but don't want to feel drained — that's completely normal. {scene_name} is a place where you can be around others at your own pace."
+
+  - id: active-solitude
+    label_zh: 独处探索
+    label_en: Active Solitude
+    description_zh: 想独自出去走走，但需要选择不会太累的方式
+    description_en: Want to go out solo, but need an approach that won't be too exhausting
+    component_needs:
+      - need_type: exploration
+        min_weight: 0.3
+      - need_type: recovery
+        min_weight: 0.3
+    resolution_strategy: sequence
+    scene_preferences:
+      - scene_type: nature_walk
+        affinity_boost: 0.3
+      - scene_type: scenic_viewpoint
+        affinity_boost: 0.25
+      - scene_type: museum
+        affinity_boost: 0.2
+      - scene_type: botanical_garden
+        affinity_boost: 0.2
+    explanation_template_zh: "想出去走走又怕太累——{scene_name}是一个节奏刚刚好的地方，可以按自己的步伐探索。"
+    explanation_template_en: "Want to explore but worried about energy — {scene_name} lets you discover at your own comfortable pace."
+
+  - id: gentle-stimulation
+    label_zh: 温和刺激
+    label_en: Gentle Stimulation
+    description_zh: 想接触新鲜事物但不需要高强度体验——安静但有内容的空间
+    description_en: Want novelty without intensity — spaces that are quiet but enriching
+    component_needs:
+      - need_type: exploration
+        min_weight: 0.3
+      - need_type: recovery
+        min_weight: 0.3
+    resolution_strategy: compromise
+    scene_preferences:
+      - scene_type: museum
+        affinity_boost: 0.35
+      - scene_type: botanical_garden
+        affinity_boost: 0.3
+      - scene_type: art_exhibition
+        affinity_boost: 0.25
+      - scene_type: library_event
+        affinity_boost: 0.2
+    explanation_template_zh: "你想来点新鲜感但不想太累——{scene_name}既能满足好奇心，又不会消耗太多精力。"
+    explanation_template_en: "You want something new but not exhausting — {scene_name} satisfies curiosity without draining your energy."
+
+  - id: grounded-excitement
+    label_zh: 踏实兴奋
+    label_en: Grounded Excitement
+    description_zh: 想要兴奋感但又需要安全感——熟悉环境中寻找活力
+    description_en: Want excitement but need a sense of safety — finding vibrancy in familiar spaces
+    component_needs:
+      - need_type: release
+        min_weight: 0.3
+      - need_type: recovery
+        min_weight: 0.3
+    resolution_strategy: hybrid
+    scene_preferences:
+      - scene_type: familiar_market
+        affinity_boost: 0.3
+      - scene_type: neighborhood_festival
+        affinity_boost: 0.25
+      - scene_type: local_music_venue
+        affinity_boost: 0.2
+      - scene_type: waterfront_promenade
+        affinity_boost: 0.2
+    explanation_template_zh: "你想来点刺激但又不想太冒险——{scene_name}是一个既熟悉又有活力的地方。"
+    explanation_template_en: "You want something exciting but not too risky — {scene_name} is a place that's both familiar and vibrant."
+
+  - id: social-adventure
+    label_zh: 社交冒险
+    label_en: Social Adventure
+    description_zh: 想和人一起做点有趣的事——社交与探索的结合
+    description_en: Want to do something fun with others — combining social bonding with discovery
+    component_needs:
+      - need_type: connection
+        min_weight: 0.3
+      - need_type: exploration
+        min_weight: 0.3
+    resolution_strategy: hybrid
+    scene_preferences:
+      - scene_type: group_activity
+        affinity_boost: 0.3
+      - scene_type: social_workshop
+        affinity_boost: 0.25
+      - scene_type: food_market
+        affinity_boost: 0.2
+      - scene_type: outdoor_group_sport
+        affinity_boost: 0.2
+    explanation_template_zh: "想找人一起做点新鲜事——{scene_name}是一个可以边探索边社交的地方。"
+    explanation_en: "Want to discover something new with others — {scene_name} lets you explore and connect at the same time."
+
+  - id: reflective-release
+    label_zh: 沉思释放
+    label_en: Reflective Release
+    description_zh: 需要情绪释放但也需要修复——先独处处理情绪，再进入恢复空间
+    description_en: Need emotional release but also restoration — process emotions first, then move to a restorative space
+    component_needs:
+      - need_type: release
+        min_weight: 0.3
+      - need_type: recovery
+        min_weight: 0.3
+    resolution_strategy: sequence
+    scene_preferences:
+      - scene_type: waterside_walk
+        affinity_boost: 0.3
+      - scene_type: park_bench
+        affinity_boost: 0.25
+      - scene_type: quiet_temple
+        affinity_boost: 0.2
+      - scene_type: spa
+        affinity_boost: 0.2
+    explanation_template_zh: "你可能需要先让自己释放一下，然后找一个安静的地方恢复——{scene_name}可以帮你完成这个过程。"
+    explanation_en: "You might need to let things out first, then find a quiet place to recover — {scene_name} can help you through that process."
+
+# 复合需求检测配置
+detection:
+  # 当需要向量中同时满足多个需求的 min_weight 时触发
+  activation_mode: all_components_met
+  # 复合需求评分权重（相对基础需求评分的叠加比例）
+  compound_weight_multiplier: 0.6
+  # 最多同时激活的复合需求数量
+  max_active_compounds: 2
+
+# 验证规则
+validation:
+  rules:
+    - id: valid_component_need_types
+      description_zh: component_needs 引用的 need_type 必须存在于 need_graph.yaml 的 nodes 中
+      description_en: component_needs.need_type must exist in need_graph.yaml nodes
+      valid_need_types: [recovery, exploration, connection, release]
+
+    - id: valid_resolution_strategies
+      description_zh: resolution_strategy 必须是已定义的策略类型
+      description_en: resolution_strategy must be a valid strategy type
+      valid_values: [compromise, sequence, hybrid]
+
+    - id: bilingual_templates
+      description_zh: explanation_template 必须同时提供中文和英文
+      description_en: explanation templates must include both zh and en
+      check: "Every compound need must have both explanation_template_zh and explanation_template_en with {scene_name} placeholder"
+
+    - id: min_weight_range
+      description_zh: min_weight 必须在 [0.0, 1.0] 范围内
+      description_en: min_weight must be within [0.0, 1.0]
+      check: "Every component_needs.min_weight must be between 0.0 and 1.0 inclusive"
+
+    - id: affinity_boost_range
+      description_zh: affinity_boost 必须在 [0.0, 1.0] 范围内
+      description_en: affinity_boost must be within [0.0, 1.0]
+      check: "Every scene_preferences.affinity_boost must be between 0.0 and 1.0 inclusive"
+
+    - id: distinct_compound_signatures
+      description_zh: 相同 component_needs 的复合需求应有不同的 resolution_strategy 或 scene_preferences 以避免歧义
+      description_en: Compound needs with identical component_needs should differ in resolution_strategy or scene_preferences
+      check: "If two compound needs share the same set of need_types, they must differ in resolution_strategy"
+      validation_result: "NOTE — active-solitude (sequence) and gentle-stimulation (compromise) share component_needs [exploration, recovery]. They are disambiguated by different resolution_strategy and scene_preferences. Runtime should use the most specific match."

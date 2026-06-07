@@ -1,0 +1,42 @@
+# Go Now — Spec Validation Rules
+# YAML 规格验证规则
+# schema_version: spec_validation_v1
+
+schema_version: "spec_validation_v1"
+
+validation_rules:
+  - id: VR-01
+    name: "vocabulary_dimension_coverage"
+    description: "Every cognitive dimension must have a corresponding space dimension"
+    check: "each cognitive_dimension maps to at least one space dimension"
+    targets:
+      - emotion_space_vocabulary.yaml
+      - primary_emotions.yaml
+
+  - id: VR-02
+    name: "archetype_completeness"
+    description: "Every archetype must define values for all required dimensions"
+    check: "all required dimensions present in each archetype"
+    target: space_archetypes.yaml
+
+  - id: VR-03
+    name: "invariant_no_contradiction"
+    description: "No two invariants can contradict each other"
+    check: "pairwise constraint compatibility"
+    target: runtime_invariants.yaml
+
+  - id: VR-04
+    name: "archetype_tag_validity"
+    description: "All tags used in archetypes must exist in vocabulary"
+    check: "each archetype tag in vocabulary values"
+    targets:
+      - emotion_space_vocabulary.yaml
+      - space_archetypes.yaml
+
+  - id: VR-05
+    name: "cognitive_space_alignment"
+    description: "CognitiveResolver output dimensions must all have space-side counterparts"
+    check: "cognitive_attributes fields are subset of space_dimensions"
+    targets:
+      - primary_emotions.yaml
+      - emotion_space_vocabulary.yaml

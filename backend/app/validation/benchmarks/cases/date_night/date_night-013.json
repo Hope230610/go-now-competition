@@ -1,0 +1,20 @@
+{
+  "id": "DATE_NIGHT-013",
+  "scene_type": "date_night",
+  "user_input": "异地恋终于见面了，想把时间都给她",
+  "emotion_tag": "overjoyed",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 400,
+    "duration_minutes": 360,
+    "companions": "couple"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "restaurant",
+      "park",
+      "museum"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

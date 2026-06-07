@@ -1,0 +1,17 @@
+{
+  "id": "TOURIST_EXPLORE-015",
+  "scene_type": "tourist_explore",
+  "user_input": "出差顺便逛逛，时间不多",
+  "emotion_tag": "hurried",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 100,
+    "duration_minutes": 90
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "landmark"
+    ],
+    "min_emotion_fit_score": 0.4
+  }
+}

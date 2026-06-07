@@ -1,0 +1,18 @@
+{
+  "id": "SOLO_RELAX-008",
+  "scene_type": "solo_relax",
+  "user_input": "想找个公园坐着听音乐",
+  "emotion_tag": "serene",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 0,
+    "duration_minutes": 90,
+    "companions": "solo"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "SOLO_RELAX-014",
+  "scene_type": "solo_relax",
+  "user_input": "今天什么都不想做，就想找个舒服的地方待着",
+  "emotion_tag": "idle",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 50,
+    "duration_minutes": 120,
+    "companions": "solo",
+    "walking_preference": "minimal"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "cafe"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

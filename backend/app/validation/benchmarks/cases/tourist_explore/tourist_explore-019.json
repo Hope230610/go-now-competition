@@ -1,0 +1,21 @@
+{
+  "id": "TOURIST_EXPLORE-019",
+  "scene_type": "tourist_explore",
+  "user_input": "想在深圳找个小众景点避开人群",
+  "emotion_tag": "off_beaten",
+  "difficulty": "hard",
+  "constraints": {
+    "budget_yuan": 100,
+    "duration_minutes": 180,
+    "queue_tolerance": "none"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park"
+    ],
+    "forbidden_scene_types": [
+      "landmark"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

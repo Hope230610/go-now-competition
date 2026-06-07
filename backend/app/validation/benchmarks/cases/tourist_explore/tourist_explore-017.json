@@ -1,0 +1,17 @@
+{
+  "id": "TOURIST_EXPLORE-017",
+  "scene_type": "tourist_explore",
+  "user_input": "想深入了解深圳的改革开放历史",
+  "emotion_tag": "educational",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 50,
+    "duration_minutes": 180
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "museum"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

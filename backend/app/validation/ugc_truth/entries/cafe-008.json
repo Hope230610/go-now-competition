@@ -1,0 +1,19 @@
+{
+  "poi_id": "cafe-008",
+  "poi_name": "社区小咖啡",
+  "poi_category": "cafe",
+  "reviews": [
+    "就在小区楼下很方便",
+    "很安静，邻居常来",
+    "价格实惠",
+    "适合每天来坐坐"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.75,
+    "crowd_score": 0.2,
+    "wait_risk": 0.1,
+    "solo_friendly": 0.85,
+    "date_friendly": 0.35,
+    "recovery_value": 0.7
+  }
+}

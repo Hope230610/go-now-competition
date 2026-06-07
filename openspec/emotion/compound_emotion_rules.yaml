@@ -1,0 +1,288 @@
+# Go Now — Compound Emotion Discovery Rules
+# 复合情绪发现规则：定义从共现数据中发现新复合情绪的机制
+# schema_version: compound_emotion_v1
+
+schema_version: "compound_emotion_v1"
+
+metadata:
+  description: "复合情绪发现规则，管控新复合情绪从观察到激活的完整生命周期"
+  description_en: "Compound emotion discovery rules governing the full lifecycle from observation to activation"
+
+# ============================================================================
+# 共现阈值
+# ============================================================================
+# 用于判断两种基础情绪的共现是否值得关注
+# 只有当两种情绪在同一行为会话中频繁共现时，才进入观察期
+# ============================================================================
+
+co_occurrence_threshold:
+  description: "两种情绪共现的最低门槛"
+  description_en: "Minimum threshold for two emotions to be considered for compound formation"
+  min_sessions: 100
+  min_rate: 0.15
+  notes:
+    - "min_sessions: 最少 100 个行为会话中观察到共现"
+    - "min_rate: 共现率（共现会话数/总会话数）不低于 15%"
+
+# ============================================================================
+# 影子期
+# ============================================================================
+# 共现达标后进入影子期，在此期间收集数据但不对外暴露
+# 影子期结束后进行验证评估
+# ============================================================================
+
+shadow_period_days: 90
+shadow_period_notes:
+  - "影子期内复合情绪仅在后台计算，不返回给用户"
+  - "影子期内持续收集共现数据和推荐结果"
+  - "影子期满后自动触发验证评估"
+
+# ============================================================================
+# 验证标准
+# ============================================================================
+# 影子期结束后，需满足以下标准才能从 shadow 升级为 validated
+# ============================================================================
+
+validation_criteria:
+  description: "复合情绪从影子期毕业的验证标准"
+  description_en: "Validation criteria for compound emotions to graduate from shadow period"
+  min_sessions: 500
+  min_outcome_improvement: 0.15
+  notes:
+    - "min_sessions: 影子期内累计至少 500 个相关会话"
+    - "min_outcome_improvement: 使用复合情绪模型后的推荐接受率/满意度较基线提升 ≥ 15%"
+
+# ============================================================================
+# 混合权重
+# ============================================================================
+# 定义两种情绪对复合情绪的贡献比例
+# 用于计算复合情绪的认知属性档案
+# ============================================================================
+
+blending_weights:
+  description: "复合情绪中各组成情绪的混合权重"
+  description_en: "Blending weights for component emotions in compound formation"
+  default: {weight_a: 0.5, weight_b: 0.5}
+  overridable_per_compound: true
+  calculation_method: "linear_interpolation"
+  formula: |
+    compound_dimension = weighted_average(
+      component_a.cognitive_profile[dimension] × weight_a,
+      component_b.cognitive_profile[dimension] × weight_b
+    )
+  notes:
+    - "枚举维度先转换为序数值进行加权计算，再映射回最近的枚举值"
+    - "列表维度（preferred_environment）取两者的并集，按权重排序取前 N"
+    - "每个复合情绪可覆写默认权重（见 emotion_hierarchy.yaml 中的 seeds）"
+
+# ============================================================================
+# 复合情绪生命周期
+# ============================================================================
+# 定义复合情绪从发现到成熟的阶段转换规则
+# ============================================================================
+
+lifecycle:
+  description: "复合情绪生命周期阶段定义"
+  description_en: "Compound emotion lifecycle stage definitions"
+
+  stages:
+    - id: observation
+      label_zh: "观察期"
+      label_en: "Observation"
+      description: "共现达到阈值后自动进入，开始后台数据收集"
+      description_en: "Entered automatically after co-occurrence threshold is met; begins background data collection"
+      duration_days: 90
+      auto_transition: true
+      visibility: "internal_only"
+      actions:
+        - "记录共现频率和时序模式"
+        - "收集用户在共现状态下的推荐反馈"
+        - "计算基础认知属性混合"
+
+    - id: shadow
+      label_zh: "影子期"
+      label_en: "Shadow"
+      description: "影子期内复合情绪模型在后台运行，与基线模型并行对比"
+      description_en: "Compound emotion model runs in shadow alongside baseline for comparison"
+      duration_days: 90
+      auto_transition: true
+      visibility: "internal_only"
+      actions:
+        - "并行运行基线和复合模型"
+        - "A/B 收集推荐结果对比数据"
+        - "累计验证指标"
+
+    - id: validated
+      label_zh: "已验证"
+      label_en: "Validated"
+      description: "验证通过后进入，可在特定用户群中使用"
+      description_en: "Available for use with specific user segments after validation passes"
+      visibility: "segment_rollout"
+      actions:
+        - "小范围灰度上线"
+        - "持续监控推荐效果"
+        - "收集用户显式反馈"
+
+    - id: active
+      label_zh: "已激活"
+      label_en: "Active"
+      description: "灰度验证通过后全面上线"
+      description_en: "Fully deployed after gradual rollout validation"
+      visibility: "all_users"
+      actions:
+        - "全量用户可用"
+        - "纳入情绪识别优先级"
+        - "持续效果监控"
+
+    - id: core
+      label_zh: "核心情绪"
+      label_en: "Core"
+      description: "长期验证后晋升为核心情绪，成为基础情绪体系的一部分"
+      description_en: "Promoted to core after long-term validation; becomes part of the base emotion system"
+      visibility: "system_default"
+      promotion_criteria:
+        min_active_duration_days: 180
+        min_total_sessions: 5000
+        min_consistent_improvement: 0.20
+      actions:
+        - "晋升为 Level 1 基础情绪或永久性 Level 3 复合情绪"
+        - "更新 primary_emotions.yaml 或 emotion_hierarchy.yaml"
+        - "重新计算与其他情绪的关系矩阵"
+
+  # 阶段转换规则
+  transitions:
+    - from: observation
+      to: shadow
+      trigger: "observation 期满且共现率持续达标"
+      condition: "shadow_period_days elapsed AND co_occurrence_rate >= min_rate"
+
+    - from: shadow
+      to: validated
+      trigger: "验证标准全部满足"
+      condition: "sessions >= min_sessions AND outcome_improvement >= min_outcome_improvement"
+
+    - from: shadow
+      to: observation
+      trigger: "验证标准未满足但共现仍存在"
+      condition: "co_occurrence_rate >= min_rate * 0.5"
+      notes: "降级回观察期继续收集数据"
+
+    - from: shadow
+      to: "[archived]"
+      trigger: "验证标准未满足且共现率下降"
+      condition: "co_occurrence_rate < min_rate * 0.5"
+      notes: "归档该复合情绪候选，保留数据供未来参考"
+
+    - from: validated
+      to: active
+      trigger: "灰度验证通过"
+      condition: "segment_rollout_improvement >= min_outcome_improvement"
+
+    - from: active
+      to: core
+      trigger: "长期表现稳定"
+      condition: "promotion_criteria met (见 core stage)"
+
+    - from: active
+      to: validated
+      trigger: "效果下降"
+      condition: "rolling_30day_improvement < min_outcome_improvement * 0.5"
+      notes: "降级回验证状态重新评估"
+
+# ============================================================================
+# 初始种子复合情绪
+# ============================================================================
+# 以下种子复合情绪定义在 emotion_hierarchy.yaml 的 compound_emotions.seeds 中
+# 此处仅列出其发现规则参数，用于运行时匹配
+# ============================================================================
+
+initial_seed_compounds:
+  description: "已定义的种子复合情绪及其运行时发现参数"
+  description_en: "Seed compound emotions and their runtime discovery parameters"
+  compounds:
+    - id: drained_connection
+      components: [fatigue, loneliness]
+      blending_weights: {fatigue: 0.6, loneliness: 0.4}
+      expected_co_occurrence_rate: 0.22
+      skip_shadow_period: true
+      notes: "种子情绪直接进入 validated 阶段，跳过观察和影子期"
+
+    - id: anxious_anticipation
+      components: [stress, excitement]
+      blending_weights: {stress: 0.5, excitement: 0.5}
+      expected_co_occurrence_rate: 0.18
+      skip_shadow_period: true
+
+    - id: flatness
+      components: [boredom, sadness]
+      blending_weights: {boredom: 0.5, sadness: 0.5}
+      expected_co_occurrence_rate: 0.20
+      skip_shadow_period: true
+
+    - id: joyful_wanderlust
+      components: [excitement, restlessness]
+      blending_weights: {excitement: 0.5, restlessness: 0.5}
+      expected_co_occurrence_rate: 0.25
+      skip_shadow_period: true
+
+    - id: melancholic_loneliness
+      components: [sadness, loneliness]
+      blending_weights: {sadness: 0.5, loneliness: 0.5}
+      expected_co_occurrence_rate: 0.19
+      skip_shadow_period: true
+
+    - id: stressed_boredom
+      components: [stress, boredom]
+      blending_weights: {stress: 0.4, boredom: 0.6}
+      expected_co_occurrence_rate: 0.16
+      skip_shadow_period: true
+
+    - id: restless_loneliness
+      components: [restlessness, loneliness]
+      blending_weights: {restlessness: 0.5, loneliness: 0.5}
+      expected_co_occurrence_rate: 0.17
+      skip_shadow_period: true
+
+# ============================================================================
+# 发现工作流摘要
+# ============================================================================
+
+workflow_summary:
+  description: "复合情绪发现的完整工作流"
+  description_en: "End-to-end compound emotion discovery workflow"
+  steps:
+    - step: 1
+      name: "共现检测"
+      name_en: "Co-occurrence Detection"
+      description: "在行为会话数据中检测两种情绪的共现模式"
+      trigger: "每 N 个会话批量扫描"
+
+    - step: 2
+      name: "阈值判定"
+      name_en: "Threshold Evaluation"
+      description: "检查是否达到 co_occurrence_threshold"
+      threshold: "min_sessions=100, min_rate=0.15"
+
+    - step: 3
+      name: "观察期"
+      name_en: "Observation Period"
+      description: "进入观察期，后台收集 90 天数据"
+      duration: "shadow_period_days = 90"
+
+    - step: 4
+      name: "影子验证"
+      name_en: "Shadow Validation"
+      description: "与基线模型并行对比，评估推荐效果"
+      criteria: "min_sessions=500, min_outcome_improvement=0.15"
+
+    - step: 5
+      name: "灰度上线"
+      name_en: "Gradual Rollout"
+      description: "验证通过后小范围灰度，持续监控"
+      scope: "segment_rollout"
+
+    - step: 6
+      name: "全量激活"
+      name_en: "Full Activation"
+      description: "灰度验证通过后全面上线"
+      scope: "all_users"

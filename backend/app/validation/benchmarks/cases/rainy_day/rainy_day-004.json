@@ -1,0 +1,19 @@
+{
+  "id": "RAINY_DAY-004",
+  "scene_type": "rainy_day",
+  "user_input": "大雨没法出门，但是好想出去走走",
+  "emotion_tag": "frustrated",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 60,
+    "duration_minutes": 90,
+    "weather": "rainy"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "museum",
+      "cafe"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

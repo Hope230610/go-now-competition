@@ -1,0 +1,58 @@
+categories:
+    - id: fatigue
+      labels: ["疲惫", "累", "好累", "没精神", "困", "倦怠"]
+      prompt_vocabulary: "身体疲惫、精神倦怠"
+      intensity_range: [3, 8]
+      compatible_scenarios: [rest, nature, cafe]
+
+    - id: stress
+      labels: ["压力大", "焦虑", "紧张", "烦躁", "心烦"]
+      prompt_vocabulary: "精神压力、焦虑紧张"
+      intensity_range: [4, 9]
+      compatible_scenarios: [nature, exercise, rest]
+
+    - id: boredom
+      labels: ["无聊", "没意思", "闲得慌", "闷", "没劲"]
+      prompt_vocabulary: "百无聊赖、渴望新鲜感"
+      intensity_range: [2, 7]
+      compatible_scenarios: [adventure, social, creative]
+
+    - id: sadness
+      labels: ["难过", "失落", "心情不好", "伤心", "沮丧"]
+      prompt_vocabulary: "情绪低落、内心伤感"
+      intensity_range: [3, 8]
+      compatible_scenarios: [comfort, nature, creative]
+
+    - id: excitement
+      labels: ["兴奋", "开心", "心情好", "想出去浪", "嗨"]
+      prompt_vocabulary: "兴致高涨、充满期待"
+      intensity_range: [5, 10]
+      compatible_scenarios: [adventure, social, celebration]
+
+    - id: loneliness
+      labels: ["孤独", "一个人", "想找人", "寂寞", "空虚"]
+      prompt_vocabulary: "独处寂寞、渴望连接"
+      intensity_range: [3, 8]
+      compatible_scenarios: [social, cafe, community]
+
+    - id: restlessness
+      labels: ["坐不住", "想动", "待不住", "心烦意乱", "躁"]
+      prompt_vocabulary: "焦躁不安、渴望行动"
+      intensity_range: [4, 8]
+      compatible_scenarios: [exercise, adventure, nature]
+
+intensity:
+    scale: [1, 10]
+    semantics:
+      low: [1, 3]
+      medium: [4, 6]
+      high: [7, 8]
+      extreme: [9, 10]
+
+constraints:
+    max_emotions_per_analysis: 1
+    primary_emotion_required: true
+    secondary_emotion_optional: true
+    intensity_must_be_integer: true
+
+schema_version: "v1"

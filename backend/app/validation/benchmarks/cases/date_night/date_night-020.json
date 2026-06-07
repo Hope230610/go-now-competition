@@ -1,0 +1,19 @@
+{
+  "id": "DATE_NIGHT-020",
+  "scene_type": "date_night",
+  "user_input": "想和对象一起逛逛夜市",
+  "emotion_tag": "casual",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 200,
+    "duration_minutes": 150,
+    "companions": "couple"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "market",
+      "restaurant"
+    ],
+    "min_emotion_fit_score": 0.4
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "poi_id": "spa-004",
+  "poi_name": "日式汤泉",
+  "poi_category": "spa",
+  "reviews": [
+    "很安静很日式",
+    "泡完很放松",
+    "可以待很久",
+    "适合一个人来"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.85,
+    "crowd_score": 0.3,
+    "wait_risk": 0.25,
+    "solo_friendly": 0.85,
+    "date_friendly": 0.5,
+    "recovery_value": 0.9
+  }
+}

@@ -1,0 +1,110 @@
+# Go Now — Archetype Taxonomy: Validation Rules
+# Rules for validating taxonomy placement of archetypes
+# schema_version: taxonomy_rules_v1
+
+schema_version: "taxonomy_rules_v1"
+
+# ============================================================
+# Taxonomy Structure Rules
+# ============================================================
+structure_rules:
+  tier1_orientations:
+    min_count: 1
+    max_count: 6
+
+  tier2_clusters_per_tier1:
+    min_count: 1
+    max_count: 5
+
+  tier3_archetypes_per_tier2:
+    min_count: 1
+    max_count: 5
+
+# ============================================================
+# Placement Validation Rules
+# ============================================================
+placement_rules:
+
+  - rule_id: TAX-001
+    description: "Archetype must reference valid Tier 1 orientation"
+    check: "taxonomy_tier1 exists in orientations.yaml"
+    severity: error
+
+  - rule_id: TAX-002
+    description: "Archetype must reference valid Tier 2 cluster under its Tier 1"
+    check: "taxonomy_tier2 exists in clusters.yaml AND clusters.yaml[tier2].orientation == taxonomy_tier1"
+    severity: error
+
+  - rule_id: TAX-003
+    description: "Tier 1 orientation must have at least 1 concrete archetype"
+    check: "count(archetypes where taxonomy_tier1 == X) >= 1"
+    severity: warning
+    note: "Applied after all archetypes are loaded"
+
+  - rule_id: TAX-004
+    description: "Tier 1 orientation must not exceed max archetype count"
+    check: "count(archetypes where taxonomy_tier1 == X) <= orientations[X].archetype_count_range[1]"
+    severity: error
+
+  - rule_id: TAX-005
+    description: "Tier 2 cluster must not exceed max archetype count"
+    check: "count(archetypes where taxonomy_tier2 == X) <= clusters[X].governance_rules.max_archetypes"
+    severity: error
+
+  - rule_id: TAX-006
+    description: "Archetype dimensions must be compatible with cluster dimension_profile"
+    check: "For each dimension in cluster.dimension_profile, archetype's value is within the allowed range"
+    severity: warning
+    note: "Soft check — informs governance, does not block activation"
+
+# ============================================================
+# Cross-Reference Validation
+# ============================================================
+cross_reference_rules:
+
+  - rule_id: TAX-XREF-001
+    description: "Every Tier 2 cluster must belong to a defined Tier 1 orientation"
+    check: "clusters.yaml[cluster].orientation exists in orientations.yaml"
+    severity: error
+
+  - rule_id: TAX-XREF-002
+    description: "No archetype may exist without taxonomy placement"
+    check: "Every archetype in space_archetypes.yaml must have taxonomy_tier1 and taxonomy_tier2"
+    severity: error
+
+  - rule_id: TAX-XREF-003
+    description: "Archetype emotional_tags should align with orientation applicable_emotions"
+    check: "intersection(archetype.emotional_tags, orientation.applicable_emotions) is not empty"
+    severity: warning
+    note: "Soft check — emotional tags may span orientations"
+
+# ============================================================
+# Explainability Mapping
+# ============================================================
+explainability_mapping:
+  description: "How taxonomy is used in explainability traces"
+
+  selection_reasoning:
+    pattern: "Selected from {orientation_name} ({orientation_name_zh}) → {cluster_name} ({cluster_name_zh})"
+    example: "Selected from recovery_oriented (恢复导向) → restorative_low_stim (低刺激恢复)"
+
+  eliminated_reasoning:
+    pattern: "Eliminated from {orientation_name}: {reason}"
+
+  group_coverage:
+    description: "Report which orientations were considered and why"
+
+# ============================================================
+# Audit Trail Format
+# ============================================================
+audit_trail:
+  fields:
+    - archetype_id
+    - taxonomy_tier1
+    - taxonomy_tier2
+    - selection_timestamp
+    - was_selected (boolean)
+    - elimination_reason (if not selected)
+
+  retention: "90 days"
+  storage: "structured log, queryable by orientation/cluster"

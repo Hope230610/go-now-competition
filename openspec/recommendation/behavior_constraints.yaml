@@ -1,0 +1,161 @@
+# Go Now — Behavior Constraints Model
+# 行为约束定义：基于认知状态的推荐约束规则
+# schema_version: behavior_constraints_v1
+
+schema_version: "behavior_constraints_v1"
+
+# 活动类型定义与认知兼容性
+activity_types:
+  - id: cafe
+    name_zh: "咖啡"
+    name_en: "cafe"
+    cognitive_requirements:
+      energy_level: [low, moderate, high, vibrant]
+      social_tolerance: [none, minimal, moderate, high]
+      stimulation_tolerance: [minimal, low, moderate]
+      max_duration_minutes: 120
+    compatible_scenarios: [cafe]
+
+  - id: nature
+    name_zh: "户外"
+    name_en: "nature"
+    cognitive_requirements:
+      energy_level: [moderate, high, vibrant]
+      social_tolerance: [none, minimal, moderate, high]
+      stimulation_tolerance: [low, moderate, high]
+      max_duration_minutes: 180
+    compatible_scenarios: [nature]
+
+  - id: exercise
+    name_zh: "运动"
+    name_en: "exercise"
+    cognitive_requirements:
+      energy_level: [moderate, high, vibrant]
+      social_tolerance: [none, minimal, moderate]
+      stimulation_tolerance: [moderate, high]
+      max_duration_minutes: 120
+    compatible_scenarios: [exercise]
+
+  - id: food
+    name_zh: "美食"
+    name_en: "food"
+    cognitive_requirements:
+      energy_level: [low, moderate, high, vibrant]
+      social_tolerance: [none, minimal, moderate, high]
+      stimulation_tolerance: [low, moderate, high]
+      max_duration_minutes: 150
+    compatible_scenarios: [comfort, social]
+
+  - id: culture
+    name_zh: "文化"
+    name_en: "culture"
+    cognitive_requirements:
+      energy_level: [moderate, high]
+      social_tolerance: [none, minimal, moderate]
+      stimulation_tolerance: [moderate, high]
+      max_duration_minutes: 180
+    compatible_scenarios: [creative, adventure]
+
+  - id: social
+    name_zh: "社交"
+    name_en: "social"
+    cognitive_requirements:
+      energy_level: [moderate, high, vibrant]
+      social_tolerance: [moderate, high, craving]
+      stimulation_tolerance: [moderate, high]
+      max_duration_minutes: 180
+    compatible_scenarios: [social]
+
+  - id: craft
+    name_zh: "手工"
+    name_en: "craft"
+    cognitive_requirements:
+      energy_level: [moderate, high]
+      social_tolerance: [none, minimal, moderate]
+      stimulation_tolerance: [moderate]
+      max_duration_minutes: 180
+    compatible_scenarios: [creative]
+
+  - id: reading
+    name_zh: "阅读"
+    name_en: "reading"
+    cognitive_requirements:
+      energy_level: [low, moderate, high]
+      social_tolerance: [none, minimal]
+      stimulation_tolerance: [minimal, low, moderate]
+      max_duration_minutes: 180
+    compatible_scenarios: [rest, cafe]
+
+  - id: exhibition
+    name_zh: "展览"
+    name_en: "exhibition"
+    cognitive_requirements:
+      energy_level: [moderate, high, vibrant]
+      social_tolerance: [none, minimal, moderate]
+      stimulation_tolerance: [moderate, high]
+      max_duration_minutes: 180
+    compatible_scenarios: [adventure, creative]
+
+  - id: walk
+    name_zh: "漫步"
+    name_en: "walk"
+    cognitive_requirements:
+      energy_level: [low, moderate, high, vibrant]
+      social_tolerance: [none, minimal, moderate, high]
+      stimulation_tolerance: [low, moderate]
+      max_duration_minutes: 120
+    compatible_scenarios: [nature, rest]
+
+# 时长约束
+duration_constraints:
+  min_minutes: 15
+  max_minutes: 240
+  default_minutes: 60
+
+  presets:
+    short:
+      range: [15, 45]
+      label_zh: "15-45分钟"
+    medium:
+      range: [45, 90]
+      label_zh: "45-90分钟"
+    long:
+      range: [90, 180]
+      label_zh: "1.5-3小时"
+
+# 决策点约束
+decision_constraints:
+  max_points_per_recommendation: 1
+  total_max_points: 3
+  complexity_rules:
+    - condition: "decision_tolerance == none"
+      max_points: 1
+    - condition: "decision_tolerance == minimal"
+      max_points: 1
+    - condition: "decision_tolerance == low"
+      max_points: 2
+    - condition: "decision_tolerance == moderate"
+      max_points: 3
+    - condition: "decision_tolerance == high"
+      max_points: 3
+
+# 时间约束
+time_constraints:
+  late_night_threshold: "23:00"
+  early_morning_threshold: "06:00"
+  rules:
+    - time_range: "23:00-05:59"
+      restrictions:
+        - "no_outdoor_alone"
+        - "prefer_familiar_places"
+        - "max_duration_60_minutes"
+    - time_range: "06:00-08:59"
+      restrictions:
+        - "prefer_familiar_places"
+
+# 安全约束
+safety_constraints:
+  no_alcohol_when_high_intensity_negative: true
+  no_late_night_outdoor_alone: true
+  no_expensive_without_qualification: true
+  crisis_override: "short_circuit_to_support"

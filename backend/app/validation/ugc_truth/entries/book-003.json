@@ -1,0 +1,19 @@
+{
+  "poi_id": "book-003",
+  "poi_name": "24小时书店",
+  "poi_category": "bookstore",
+  "reviews": [
+    "深夜也可以来看书",
+    "氛围很好",
+    "适合失眠的夜晚",
+    "灯光柔和"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.9,
+    "crowd_score": 0.15,
+    "wait_risk": 0.05,
+    "solo_friendly": 0.95,
+    "date_friendly": 0.3,
+    "recovery_value": 0.85
+  }
+}

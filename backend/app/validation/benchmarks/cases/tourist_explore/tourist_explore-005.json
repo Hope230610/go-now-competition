@@ -1,0 +1,23 @@
+{
+  "id": "TOURIST_EXPLORE-005",
+  "scene_type": "tourist_explore",
+  "user_input": "带父母来深圳玩，想找适合老年人的路线",
+  "emotion_tag": "filial",
+  "difficulty": "hard",
+  "constraints": {
+    "budget_yuan": 300,
+    "duration_minutes": 240,
+    "walking_preference": "minimal",
+    "companions": "family"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park",
+      "restaurant"
+    ],
+    "forbidden_scene_types": [
+      "bar"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

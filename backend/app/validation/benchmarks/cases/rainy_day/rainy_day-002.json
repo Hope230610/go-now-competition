@@ -1,0 +1,19 @@
+{
+  "id": "RAINY_DAY-002",
+  "scene_type": "rainy_day",
+  "user_input": "下雨天心情有点闷，想找点有意思的室内活动",
+  "emotion_tag": "restless",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 150,
+    "duration_minutes": 150,
+    "weather": "rainy"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "museum",
+      "bookstore"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

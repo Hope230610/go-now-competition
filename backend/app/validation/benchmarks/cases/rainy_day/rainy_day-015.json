@@ -1,0 +1,20 @@
+{
+  "id": "RAINY_DAY-015",
+  "scene_type": "rainy_day",
+  "user_input": "下雨了约会计划泡汤了，想找个室内的约会地点",
+  "emotion_tag": "resourceful",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 250,
+    "duration_minutes": 180,
+    "weather": "rainy",
+    "companions": "couple"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "restaurant",
+      "museum"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

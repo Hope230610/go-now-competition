@@ -1,0 +1,19 @@
+{
+  "poi_id": "rest-005",
+  "poi_name": "天台烧烤",
+  "poi_category": "restaurant",
+  "reviews": [
+    "可以看到夜景",
+    "适合聚餐",
+    "夏天有点热",
+    "啤酒不错"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.35,
+    "crowd_score": 0.6,
+    "wait_risk": 0.3,
+    "solo_friendly": 0.3,
+    "date_friendly": 0.5,
+    "recovery_value": 0.45
+  }
+}

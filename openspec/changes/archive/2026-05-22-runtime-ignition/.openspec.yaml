@@ -1,0 +1,5 @@
+name: runtime-ignition
+schema: spec-driven
+status: proposed
+created: 2026-05-19
+description: "Freeze architecture + prove system is alive. Constraint protocol, not design doc."

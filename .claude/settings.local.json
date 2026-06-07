@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(*)",
+      "Read(**)",
+      "Edit(**)",
+      "WebFetch(*)",
+      "mcp__ide__getDiagnostics"
+    ],
+    "additionalDirectories": [
+      "c:\\Users\\22952\\Desktop\\go_now\\go_now_backend\\app\\db"
+    ]
+  }
+}

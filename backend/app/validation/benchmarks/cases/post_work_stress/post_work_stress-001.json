@@ -1,0 +1,20 @@
+{
+  "id": "POST_WORK_STRESS-001",
+  "scene_type": "post_work_stress",
+  "user_input": "下班了，压力好大，想找个安静的地方坐坐",
+  "emotion_tag": "stress",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 80,
+    "duration_minutes": 90,
+    "queue_tolerance": "none",
+    "companions": "solo"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "cafe",
+      "park"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

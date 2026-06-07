@@ -1,0 +1,40 @@
+{
+  "timestamp": "2026-06-06T13:43:42.495745",
+  "modules_run": [
+    "replay",
+    "ugc",
+    "benchmarks"
+  ],
+  "results": [
+    {
+      "module": "benchmark_suite",
+      "total_cases": 100,
+      "per_scene": {
+        "date_night": 20,
+        "post_work_stress": 20,
+        "rainy_day": 20,
+        "solo_relax": 20,
+        "tourist_explore": 20
+      },
+      "per_difficulty": {
+        "easy": 42,
+        "medium": 40,
+        "hard": 18
+      },
+      "meets_minimum": true
+    },
+    {
+      "module": "ugc_accuracy",
+      "total_entries": 50,
+      "macro_f1": 1.0,
+      "passed": true
+    },
+    {
+      "module": "preference_replay",
+      "total_scenarios": 10,
+      "convergence_passed": 7,
+      "convergence_rate": 0.7,
+      "avg_events_to_convergence": 5.9
+    }
+  ]
+}

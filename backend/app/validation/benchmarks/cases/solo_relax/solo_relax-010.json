@@ -1,0 +1,19 @@
+{
+  "id": "SOLO_RELAX-010",
+  "scene_type": "solo_relax",
+  "user_input": "想找个地方喝杯手冲咖啡，享受独处时光",
+  "emotion_tag": "savoring",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 60,
+    "duration_minutes": 90,
+    "companions": "solo",
+    "queue_tolerance": "none"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "cafe"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

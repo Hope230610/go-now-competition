@@ -1,0 +1,19 @@
+{
+  "poi_id": "park-001",
+  "poi_name": "莲花山公园",
+  "poi_category": "park",
+  "reviews": [
+    "可以看深圳全景",
+    "适合散步和发呆",
+    "周末人多",
+    "绿化很好空气清新"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.55,
+    "crowd_score": 0.6,
+    "wait_risk": 0.1,
+    "solo_friendly": 0.75,
+    "date_friendly": 0.65,
+    "recovery_value": 0.7
+  }
+}

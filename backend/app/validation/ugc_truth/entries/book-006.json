@@ -1,0 +1,19 @@
+{
+  "poi_id": "book-006",
+  "poi_name": "商场书店",
+  "poi_category": "bookstore",
+  "reviews": [
+    "商场里人来人往",
+    "书的种类不多",
+    "有文创区可以逛",
+    "周末人很多"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.3,
+    "crowd_score": 0.7,
+    "wait_risk": 0.2,
+    "solo_friendly": 0.5,
+    "date_friendly": 0.45,
+    "recovery_value": 0.35
+  }
+}

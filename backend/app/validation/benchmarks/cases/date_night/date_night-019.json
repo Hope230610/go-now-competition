@@ -1,0 +1,19 @@
+{
+  "id": "DATE_NIGHT-019",
+  "scene_type": "date_night",
+  "user_input": "我们俩都喜欢拍照，想找个好看的地方",
+  "emotion_tag": "aesthetic",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 200,
+    "duration_minutes": 180,
+    "companions": "couple"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park",
+      "museum"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

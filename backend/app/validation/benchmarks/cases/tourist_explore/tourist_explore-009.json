@@ -1,0 +1,18 @@
+{
+  "id": "TOURIST_EXPLORE-009",
+  "scene_type": "tourist_explore",
+  "user_input": "想找深圳适合拍照打卡的地方",
+  "emotion_tag": "aesthetic",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 100,
+    "duration_minutes": 180
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "landmark",
+      "park"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

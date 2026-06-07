@@ -1,0 +1,321 @@
+# Go Now — Intensity Modulation Model
+# 四层连续强度调节模型，替代原有两层离散调整
+# schema_version: intensity_modulation_v1
+
+schema_version: "intensity_modulation_v1"
+
+metadata:
+  description: "四层连续强度调节模型，基于情绪强度值线性插值调节认知属性"
+  description_en: "Four-tier continuous intensity modulation with linear interpolation within tiers"
+  replaces: "primary_emotions.yaml intensity_adjustments"
+  intensity_scale: [1, 10]
+
+# ============================================================================
+# 强度层级定义
+# ============================================================================
+# 将 1-10 的强度值分为四个层级
+# 每个层级内部使用线性插值，实现连续调节而非离散跳变
+# ============================================================================
+
+tiers:
+  description: "强度层级划分"
+  description_en: "Intensity tier definitions"
+
+  mild:
+    label_zh: "轻微"
+    label_en: "Mild"
+    range: [1, 3]
+    description: "轻度情绪体验，对认知属性影响较小"
+    semantic: "隐约感知到情绪变化，不影响日常功能"
+
+  moderate:
+    label_zh: "中等"
+    label_en: "Moderate"
+    range: [4, 5]
+    description: "中度情绪体验，基线水平（无额外调节）"
+    semantic: "明显感知到情绪，开始影响部分行为选择"
+
+  significant:
+    label_zh: "显著"
+    label_en: "Significant"
+    range: [6, 7]
+    description: "显著情绪体验，开始明显影响认知功能"
+    semantic: "情绪持续占据注意力，影响决策和行动能力"
+
+  severe:
+    label_zh: "严重"
+    label_en: "Severe"
+    range: [8, 10]
+    description: "严重情绪体验，大幅改变认知属性"
+    semantic: "情绪主导行为，认知功能显著受限"
+
+# ============================================================================
+# 调节因子定义
+# ============================================================================
+# 每个认知维度在每个层级中的调节方式
+# 正值 = 增加/提升，负值 = 减少/降低
+# 对于枚举维度，因子表示等级偏移量（+0.3 ≈ 升高约 0.3 个等级）
+# ============================================================================
+
+modulation_factors:
+  description: "各认知维度的强度调节因子"
+  description_en: "Intensity modulation factors per cognitive dimension"
+
+  energy_level:
+    description: "强度对能量水平的影响"
+    mild:
+      factor: 0.2
+      direction: "increase"
+      effect: "轻微情绪下能量略有提升（情绪激活效应）"
+    moderate:
+      factor: 0.0
+      direction: "neutral"
+      effect: "中度情绪下能量维持基线"
+    significant:
+      factor: -0.2
+      direction: "decrease"
+      effect: "显著情绪开始消耗能量"
+    severe:
+      factor: -0.4
+      direction: "decrease"
+      effect: "严重情绪大幅消耗能量"
+      cascade: "若降至 depleted 以下则锁定为 depleted"
+
+  social_tolerance:
+    description: "强度对社交容忍度的影响"
+    mild:
+      factor: 0.1
+      direction: "increase"
+      effect: "轻微情绪下社交意愿微增"
+    moderate:
+      factor: 0.0
+      direction: "neutral"
+      effect: "基线"
+    significant:
+      factor: -0.1
+      direction: "decrease"
+      effect: "显著情绪下社交意愿下降"
+    severe:
+      factor: -0.2
+      direction: "decrease"
+      effect: "严重情绪下倾向回避社交"
+
+  movement_capacity:
+    description: "强度对活动能力的影响"
+    mild:
+      factor: 0.1
+      direction: "increase"
+      effect: "轻微情绪下活动意愿微增"
+    moderate:
+      factor: 0.0
+      direction: "neutral"
+      effect: "基线"
+    significant:
+      factor: -0.15
+      direction: "decrease"
+      effect: "显著情绪下活动能力下降"
+    severe:
+      factor: -0.3
+      direction: "decrease"
+      effect: "严重情绪下活动能力大幅下降"
+
+  stimulation_tolerance:
+    description: "强度对刺激容忍度的影响"
+    mild:
+      factor: 0.1
+      direction: "increase"
+      effect: "轻微情绪下对外部刺激更开放"
+    moderate:
+      factor: 0.0
+      direction: "neutral"
+      effect: "基线"
+    significant:
+      factor: -0.15
+      direction: "decrease"
+      effect: "显著情绪下对刺激更敏感"
+    severe:
+      factor: -0.25
+      direction: "decrease"
+      effect: "严重情绪下几乎无法承受额外刺激"
+
+  recovery_need:
+    description: "强度对恢复需求的影响"
+    mild:
+      factor: -0.1
+      direction: "decrease"
+      effect: "轻微情绪下恢复需求略低"
+    moderate:
+      factor: 0.0
+      direction: "neutral"
+      effect: "基线"
+    significant:
+      factor: 0.2
+      direction: "increase"
+      effect: "显著情绪下恢复需求明显增加"
+    severe:
+      factor: 0.4
+      direction: "increase"
+      effect: "严重情绪下需要最高级别恢复支持"
+      cascade: "超过 critical 则锁定为 critical"
+
+  decision_tolerance:
+    description: "强度对决策能力的影响"
+    mild:
+      factor: 0.15
+      direction: "increase"
+      effect: "轻微情绪下决策能力略有提升"
+    moderate:
+      factor: 0.0
+      direction: "neutral"
+      effect: "基线"
+    significant:
+      factor: -0.15
+      direction: "decrease"
+      effect: "显著情绪下决策能力明显下降"
+    severe:
+      factor: -0.3
+      direction: "decrease"
+      effect: "严重情绪下决策能力降至最低"
+      cascade: "降至 none 以下则锁定为 none"
+
+  preferred_environment:
+    description: "强度对环境偏好的影响"
+    type: "qualitative"
+    mild:
+      effect: "环境偏好不变"
+    moderate:
+      effect: "环境偏好不变（基线）"
+    significant:
+      effect: "倾向更安静、更熟悉的环境（向 quiet, familiar 偏移）"
+    severe:
+      effect: "强烈倾向安全环境（仅保留 quiet, familiar）"
+
+# ============================================================================
+# 插值公式
+# ============================================================================
+# 在每个层级内部，调节因子是连续线性插值的
+# 确保强度从 1 到 10 的变化是平滑的，而非阶梯式跳变
+# ============================================================================
+
+interpolation:
+  description: "层级内线性插值公式"
+  description_en: "Linear interpolation formula within tiers"
+
+  formula: |
+    # 对于给定的 intensity 值 i (1-10):
+    #
+    # 1. 确定所在层级 tier 及其范围 [tier_low, tier_high]
+    # 2. 计算层级内进度:
+    #    progress = (i - tier_low) / (tier_high - tier_low)
+    #
+    # 3. 计算调节因子:
+    #    factor = tier_min_factor + (tier_max_factor - tier_min_factor) × progress
+    #
+    # 其中 tier_min_factor = 层级起始处的因子值
+    #      tier_max_factor = 层级结束处的因子值（= 下一层级起始处的因子值）
+    #
+    # 4. 将因子应用到认知属性:
+    #    - 连续维度: new_value = base_value + factor
+    #    - 枚举维度: new_value = shift_enum(base_value, round(factor))
+    #    - 列表维度: 按 factor 正负调整列表长度
+
+  worked_examples:
+    - description: "energy_level 在 intensity=3 时（mild 层级末端）"
+      intensity: 3
+      tier: mild
+      tier_range: [1, 3]
+      progress: 1.0
+      calculation: "0.0 + (0.2 - 0.0) × 1.0 = 0.2"
+      result: 0.2
+      effect: "能量水平提升 0.2 个等级"
+
+    - description: "energy_level 在 intensity=2 时（mild 层级中间）"
+      intensity: 2
+      tier: mild
+      tier_range: [1, 3]
+      progress: 0.5
+      calculation: "0.0 + (0.2 - 0.0) × 0.5 = 0.1"
+      result: 0.1
+      effect: "能量水平提升 0.1 个等级"
+
+    - description: "decision_tolerance 在 intensity=9 时（severe 层级中间）"
+      intensity: 9
+      tier: severe
+      tier_range: [8, 10]
+      progress: 0.5
+      calculation: "0.0 + (-0.3 - 0.0) × 0.5 = -0.15"
+      result: -0.15
+      effect: "决策能力下降 0.15 个等级"
+
+    - description: "recovery_need 在 intensity=7 时（significant 层级末端）"
+      intensity: 7
+      tier: significant
+      tier_range: [6, 7]
+      progress: 1.0
+      calculation: "0.0 + (0.2 - 0.0) × 1.0 = 0.2"
+      result: 0.2
+      effect: "恢复需求增加 0.2 个等级"
+
+  # 层级间过渡
+  cross_tier_notes:
+    - "相邻层级的因子值连续：上一层级末端 = 下一层级起始"
+    - "mild(3)→moderate(4): mild.factor_max = moderate.factor_min = 0.0"
+    - "moderate(5)→significant(6): moderate.factor_max = significant.factor_min = 0.0"
+    - "significant(7)→severe(8): significant.factor_max = severe.factor_min = 0.0"
+    - "这确保了整个 1-10 尺度上的调节因子连续且平滑"
+
+# ============================================================================
+# 枚举维度级联规则
+# ============================================================================
+# 当连续因子应用到枚举维度时，需要转换为离散的等级偏移
+# ============================================================================
+
+enum_cascade:
+  description: "枚举维度的因子到等级映射规则"
+  description_en: "Factor-to-enum-level mapping rules"
+
+  rule: "round(factor) 作为等级偏移量"
+
+  examples:
+    - dimension: energy_level
+      values: [depleted, low, moderate, high, vibrant]
+      scenario: "base=low, intensity=8 (severe)"
+      factor: -0.4
+      shift: 0
+      result: "low（-0.4 四舍五入为 0，无级联）"
+      note: "轻度调节不触发级联"
+
+    - dimension: energy_level
+      values: [depleted, low, moderate, high, vibrant]
+      scenario: "base=moderate, intensity=10 (severe extreme)"
+      factor: -0.4
+      shift: 0
+      result: "moderate（四舍五入后无变化）"
+      note: "单维度最大调节为 0.4，不足以跨一个完整等级"
+
+    - dimension: energy_level
+      values: [depleted, low, moderate, high, vibrant]
+      scenario: "base=low, mental_fatigue override=depleted, intensity=9"
+      factor: -0.2
+      shift: 0
+      result: "depleted（override 已降至 depleted，因子无法再降）"
+      note: "枚举边界保护：已达极值时锁定"
+
+  boundary_rules:
+    - "已达维度最小值时，负向因子不再生效（锁定最小值）"
+    - "已达维度最大值时，正向因子不再生效（锁定最大值）"
+    - "多维度调节相互独立，不存在跨维度级联"
+
+# ============================================================================
+# 与 primary_emotions.yaml 的兼容性
+# ============================================================================
+
+compatibility:
+  description: "与原有两层调节系统的兼容说明"
+  description_en: "Compatibility notes with the original two-tier adjustment system"
+  notes:
+    - "原系统: intensity>=8 → energy-1, decision-1, recovery+1"
+    - "新系统: intensity=8 → energy-0.4(dec≈no change), decision-0.3(dec≈no change), recovery+0.4(inc≈no change)"
+    - "新系统的连续调节更细腻，但极端情况下的保护由 cascade 规则保证"
+    - "运行时应优先使用新系统，原 intensity_adjustments 仅作参考"
+    - "当 severity 为 severe 且强度为 9-10 时，cascade 可能触发等效的一级跳变"

@@ -1,0 +1,19 @@
+{
+  "poi_id": "book-004",
+  "poi_name": "儿童绘本馆",
+  "poi_category": "bookstore",
+  "reviews": [
+    "带孩子来很好",
+    "绘本种类多",
+    "有点吵因为小朋友多",
+    "有阅读活动"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.25,
+    "crowd_score": 0.6,
+    "wait_risk": 0.2,
+    "solo_friendly": 0.25,
+    "date_friendly": 0.3,
+    "recovery_value": 0.4
+  }
+}

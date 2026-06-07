@@ -1,0 +1,990 @@
+# Go Now — Personalization Surface
+# 个性化表面层：定义每个用户如何差异化解读共享本体
+# 在共享知识层（情绪体系 / 需求图谱 / 氛围分类）之上叠加用户特定的权重、校准和空间偏好
+# schema_version: personalization_surface_v1
+
+schema_version: "personalization_surface_v1"
+
+metadata:
+  description: >
+    个性化表面层为每个用户提供对共享本体的独立解释。
+    当前系统追踪偏好信号（用户喜欢户外 / 安静等），但所有用户的「疲惫」
+    意味着相同的事、所有人的需求权重相同、所有咖啡馆被视为一样。
+    本规范在共享知识层之上叠加 per-user 的本体解释。
+  description_en: >
+    The Personalization Surface adds per-user ontology interpretation on top
+    of the shared knowledge layer. Current system tracks preference signals
+    (outdoor_affinity, quiet_preference, etc.) but does not personalize how
+    emotions are interpreted, how needs are prioritized, or which specific
+    space attributes matter. This spec defines per-user ontology weights.
+  depends_on:
+    - "emotion/emotion_hierarchy.yaml"        # 7 base emotions, 22 sub-emotions
+    - "emotion/need_graph.yaml"               # 4 needs: recovery, exploration, connection, release
+    - "emotion_space/atmosphere_taxonomy.yaml" # 5 groups, 25 atmospheres
+    - "emotion_space/space_archetypes.yaml"    # scene types for per-scene preferences
+    - "city_emotion_map/"                   # population-level distributions (parallel)
+  does_not_define:
+    - "New services or runtime components"
+    - "Database models or API schemas"
+    - "Prompt templates"
+
+
+# ============================================================
+# 10.1: Per-User Ontology Weight Schema
+# 用户本体权重模型 — 定义每个用户如何差异化解读共享本体
+# ============================================================
+
+user_ontology_weights:
+  description: >
+    每个用户对共享本体的解读不同：「疲惫」对某人意味着 60% 压力 + 40% 体力耗尽，
+    对另一人可能意味着 20% 压力 + 80% 体力耗尽。需求权重也因人而异——
+    有人天生更需要 connection，有人更需要 exploration。
+  description_en: >
+    Each user interprets the shared ontology differently. "Tired" may mean
+    60% stress + 40% fatigue for one user, 20% stress + 80% fatigue for another.
+    Need weights also vary — some users inherently favor connection over exploration.
+
+  # ── 需求权重 (Need Weights) ──
+  need_weights:
+    description: >
+      用户对 4 种基础需求的个性化权重偏好。
+      来源于：用户会话中最常被满足的需求维度的指数移动平均。
+      默认值：来自 City Emotion Map 的人口平均分布。
+    description_en: >
+      Per-user personalized weights for the 4 base needs. Learned from
+      which needs the user's sessions satisfy most often via EMA.
+    schema:
+      recovery:    { type: float, range: [0.0, 1.0] }
+      exploration: { type: float, range: [0.0, 1.0] }
+      connection:  { type: float, range: [0.0, 1.0] }
+      release:     { type: float, range: [0.0, 1.0] }
+    constraint: "sum = 1.0 (归一化后)"
+    learned_from: >
+      每次推荐反馈后，从会话中识别被满足的需求维度。
+      如果用户在 sessions 中反复选择满足 recovery 的场景，
+      recovery 权重通过 EMA 上升。
+    default_source: "city_emotion_map.population_need_distribution"
+    default_values:
+      recovery:    0.30    # 与 need_graph.yaml base_weight 一致
+      exploration: 0.25
+      connection:  0.25
+      release:     0.20
+
+  # ── 情绪校准 (Emotion Calibration) ──
+  emotion_calibration:
+    description: >
+      用户词汇到系统情绪标签的加权映射。
+      系统不是将用户的「累」二元映射到 fatigue，而是学习该用户的「累」
+      在多大程度是 stress、多大程度是 fatigue。
+      存储为 {user_term: {emotion_tag: weight}} 的加权映射，而非二元分类。
+    description_en: >
+      Weighted mapping from user vocabulary to system emotion tags.
+      The system learns that this user's "tired" is 60% stress, 40% fatigue
+      rather than making a binary assignment.
+    schema:
+      type: object
+      pattern:
+        user_term:
+          type: string
+          description: "用户输入的原始词汇（如「累」「烦」「无聊」）"
+        emotion_weights:
+          type: object
+          description: "该词映射到各情绪标签的权重，sum = 1.0"
+          pattern:
+            emotion_tag:
+              type: string
+              references: "emotion/emotion_hierarchy.yaml — sub_emotions.id 或 base emotion id"
+              weight: { type: float, range: [0.0, 1.0] }
+    example:
+      user_term: "累"
+      emotion_weights:
+        stress: 0.55
+        fatigue: 0.35
+        sadness: 0.10
+    example_2:
+      user_term: "烦"
+      emotion_weights:
+        restlessness: 0.45
+        stress: 0.35
+        boredom: 0.20
+    learning_source: >
+      从用户的情绪反馈（mood_after）和后续行为反推：
+      如果用户说「累」但之后去了释放型场所并感觉好转，
+      系统逐渐将该用户的「累」向 restlessness / stress 偏移。
+    initial_state: >
+      前 10 次会话使用 emotion_hierarchy 中的标准映射（如 labels_zh），
+      不做个性化校准。
+
+  # ── 强度校准 (Intensity Calibration) ──
+  intensity_calibration:
+    description: >
+      用户对情绪强度的自我报告校准因子。
+      有些用户低报（他们的 5 分 = 系统的 7 分），有些高报。
+      calibration_factor > 1.0 表示用户低报（需要上调），
+      < 1.0 表示用户高报（需要下调）。
+    description_en: >
+      Per-user calibration factor for self-reported emotional intensity.
+      Some users understate (their 5 = system 7), others overstate.
+    calibration_factor:
+      type: float
+      range: [0.7, 1.3]
+      default: 1.0
+      direction: >
+        > 1.0: 用户低报（understate）——他们的 5 分实际意味着更高的强度
+        < 1.0: 用户高报（overstate）——他们的 7 分实际意味着更低的强度
+    learning_source: >
+      比较用户的自我报告强度与行为信号的一致性：
+      用户报告强度 5 但行为指标（如选择场所的 arousal_level、
+      dwell_time、后续情绪改善幅度）暗示更高强度，
+      则 calibration_factor 向 > 1.0 偏移。
+    minimum_observations: 8
+    formula: "effective_intensity = reported_intensity * calibration_factor"
+
+  # ── 氛围偏好权重 (Atmosphere Preference Weights) ──
+  atmosphere_preference_weights:
+    description: >
+      用户对 5 个氛围群组的个性化亲和力，从正向结果中学习。
+      与现有 PreferenceSignal (outdoor_affinity, quiet_space_affinity 等) 的区别：
+      现有信号追踪的是具体环境属性，这里追踪的是情绪空间维度。
+    description_en: >
+      Per-user affinity for the 5 atmosphere groups, learned from positive
+      outcomes. Differs from existing PreferenceSignal (which tracks concrete
+      environment attributes); this tracks emotional space dimensions.
+    schema:
+      safety:      { type: float, range: [0.0, 1.0] }
+      release:     { type: float, range: [0.0, 1.0] }
+      exploration: { type: float, range: [0.0, 1.0] }
+      connection:  { type: float, range: [0.0, 1.0] }
+      observation: { type: float, range: [0.0, 1.0] }
+    references: "atmosphere_taxonomy.yaml groups"
+    default_source: "city_emotion_map.population_atmosphere_distribution"
+    learning_source: >
+      从用户的正向反馈中推断：
+      用户去了 safety 群组的空间且 mood_after = better/much_better，
+      safety 亲和力通过 EMA 上升。
+
+  # ── 学习参数 ──
+  learning_rate:
+    description: "所有本体权重的 EMA 学习率"
+    description_en: "EMA learning rate for all ontology weights"
+    alpha: 0.15
+    rationale: >
+      α=0.15 是慢适应率，防止单次会话导致权重剧烈摆动。
+      约 5 次一致信号后权重才显著偏移（(1-0.15)^5 ≈ 0.44）。
+      与现有 SignalAggregator 的 α 计算方式一致（1/(1+count)），
+      但这里使用固定 α 因为本体权重需要更稳定的收敛。
+    clamping: "所有权重更新后钳位到 [0.0, 1.0]，need_weights 归一化到 sum=1.0"
+
+  minimum_observations:
+    description: "个性化生效前的最少会话数"
+    description_en: "Minimum sessions before any personalization kicks in"
+    count: 10
+    rationale: >
+      10 次会话提供足够的行为数据来区分真实偏好与噪音。
+      在此之前完全使用人口模型，避免过早个性化误导用户。
+    applies_to:
+      - need_weights
+      - emotion_calibration
+      - intensity_calibration
+      - atmosphere_preference_weights
+
+
+# ============================================================
+# 10.2: Adaptive Space Preference Model
+# 自适应空间偏好模型 — 每个用户在每种场景类型中的具体空间偏好
+# ============================================================
+
+space_preference_model:
+  description: >
+    在场景类型（如 quiet_cafe）内部，追踪用户对具体氛围变体和地点属性的偏好。
+    当两个地点在 EmotionSpaceScorer 基础公式上得分相同时，
+    空间偏好模型打破平局，推荐用户历史上更偏好的风格。
+  description_en: >
+    Within each scene type, tracks which specific atmosphere variants and
+    place attributes the user prefers. Breaks ties when two places score
+    equally on the base EmotionSpaceScorer formula.
+
+  per_scene_preferences:
+    description: >
+      每种场景类型内部的氛围变体和地点属性亲和力。
+      例如 quiet_cafe 场景下，用户可能偏好「温暖灯光 + 书架」
+      而非「现代极简」。
+    description_en: >
+      Per-scene affinity for atmosphere variants and place attributes.
+      Example: within quiet_cafe, user prefers "warm lighting + bookshelf"
+      over "modern minimalist".
+    schema:
+      type: object
+      pattern:
+        scene_id:
+          type: string
+          references: "space_archetypes.yaml scene definitions"
+          description: "场景类型 ID（如 quiet_cafe, nature_walk, museum_visit）"
+        atmosphere_affinities:
+          type: object
+          description: "该场景下各具体氛围的亲和力得分"
+          pattern:
+            atmosphere_id:
+              type: string
+              references: "atmosphere_taxonomy.yaml atmospheres.id"
+              affinity_score: { type: float, range: [0.0, 1.0] }
+        attribute_affinities:
+          type: object
+          description: "该场景下具体地点属性的亲和力得分"
+          pattern:
+            attribute_key:
+              type: string
+              description: "地点属性（如 warm_lighting, bookshelf, window_seat, outdoor_terrace）"
+              affinity_score: { type: float, range: [0.0, 1.0] }
+    example:
+      scene_id: quiet_cafe
+      atmosphere_affinities:
+        cozy_enclosure: 0.82
+        quiet_nook: 0.71
+        familiar_territory: 0.65
+      attribute_affinities:
+        warm_lighting: 0.78
+        bookshelf: 0.72
+        window_seat: 0.68
+        outdoor_terrace: 0.35
+
+  preference_learning:
+    description: "从用户行为信号中学习空间偏好的规则"
+    description_en: "Rules for learning space preferences from user behavior signals"
+    positive_signals:
+      - signal: visit_confirmed
+        weight: 0.05
+        description: "用户确认访问了推荐地点"
+        description_en: "User confirmed visiting the recommended place"
+      - signal: positive_outcome
+        weight: 0.07
+        description: "用户反馈 mood_after = better 或 much_better"
+        description_en: "User feedback mood_after = better or much_better"
+      - signal: saved_place
+        weight: 0.04
+        description: "用户收藏了该地点"
+        description_en: "User saved the place"
+      - signal: long_dwell
+        weight: 0.03
+        description: "在地点停留 > 10 分钟"
+        description_en: "Dwell time at place > 10 minutes"
+        threshold_seconds: 600
+    negative_signals:
+      - signal: dismissed
+        weight: -0.05
+        description: "用户主动关闭/跳过推荐"
+        description_en: "User actively dismissed/skipped the recommendation"
+      - signal: negative_outcome
+        weight: -0.07
+        description: "用户反馈 mood_after = worse"
+        description_en: "User feedback mood_after = worse"
+      - signal: quick_exit
+        weight: -0.04
+        description: "到达地点后 < 2 分钟离开"
+        description_en: "Left the place within 2 minutes of arrival"
+        threshold_seconds: 120
+    update_formula: >
+      affinity += 0.05 * signal_strength
+      (bounded to [0.0, 1.0] after each update)
+    description_zh: >
+      每次正向或负向信号将亲和力调整 signal_weight 倍的 signal_strength。
+      signal_strength 为 1.0（标准信号）到 1.5（强烈信号，如 much_better 反馈）。
+      更新后钳位到 [0.0, 1.0]。
+    description_en: >
+      Each positive or negative signal adjusts affinity by signal_weight * signal_strength.
+      signal_strength ranges from 1.0 (standard) to 1.5 (strong, e.g. much_better feedback).
+      Clamped to [0.0, 1.0] after each update.
+
+  tie_breaking_integration:
+    description: >
+      当两个地点在 EmotionSpaceScorer 基础公式上得分相近时，
+      使用 space_preference_model 打破平局。
+    description_en: >
+      When two places score similarly on the base EmotionSpaceScorer,
+      use space_preference_model to break the tie.
+    tie_margin: 0.05
+    description_zh: >
+      仅当两个地点的基础得分差异 < 0.05 时才启用平局打破。
+      超过此差异，基础评分决定排序。
+    description_en: >
+      Only apply tie-breaking when base scores differ by < 0.05.
+      Beyond this margin, the base score determines ranking.
+    application_order:
+      - "检查场景匹配"
+      - "检查氛围亲和力（per_scene_preferences.atmosphere_affinities）"
+      - "检查属性亲和力（per_scene_preferences.attribute_affinities）"
+      - "加权总分 = 0.6 * atmosphere_affinity + 0.4 * attribute_affinity"
+    explanation_integration: >
+      当平局打破生效时，解释生成应包含个性化理由，
+      如「这里是你喜欢的温暖风格」。
+
+  preference_decay:
+    description: "空间偏好的衰减机制，允许口味演变"
+    description_en: "Decay mechanism for space preferences, allowing taste evolution"
+    half_life_days: 180
+    formula: "affinity * 2^(-days_since_last_reinforcement / 180)"
+    rationale: >
+      180 天半衰期意味着空间偏好非常持久但非永久。
+      6 个月不访问某类场景后，亲和力衰减到原始值的 50%。
+      与现有 PreferenceSignal 衰减机制一致（signal_decay.py），
+      但半衰期更长（180 天 vs 14-30 天），因为空间偏好变化更慢。
+    description_zh: >
+      与现有 signal_decay.py 的 exponential half-life 机制一致。
+      空间偏好的半衰期为 180 天，远长于环境偏好信号（14 天）
+      和决策风格信号（30 天），反映空间口味的变化是缓慢的。
+
+  cold_start:
+    description: "每种场景类型的冷启动阈值"
+    description_en: "Cold-start threshold per scene type"
+    minimum_sessions: 5
+    description_zh: >
+      每种场景类型需要至少 5 次会话数据才开始个性化。
+      不足 5 次时，该场景类型使用人口平均值。
+      这确保了即使用户尝试过多种场景，只有充分体验过的场景才有个性化。
+    description_en: >
+      Each scene type requires 5+ sessions before personalization activates.
+      Below 5, the scene type uses population averages.
+    fallback: "city_emotion_map.scene_type_population_average"
+
+
+# ============================================================
+# 10.3: Personalization Confidence Tiers
+# 个性化置信度分层 — 定义置信度如何影响推荐行为
+# ============================================================
+
+confidence_tiers:
+  description: >
+    个性化不是全有或全无。随着数据积累，个性化权重逐渐增大。
+    置信度分层确保新用户不被过早个性化误导，
+    而成熟用户能充分利用已学到的偏好。
+  description_en: >
+    Personalization is not all-or-nothing. As data accumulates,
+    personalization weight grows gradually. Confidence tiers ensure
+    new users are not misguided by premature personalization,
+    while mature users fully benefit from learned preferences.
+
+  tier_definitions:
+    cold_start:
+      session_range: "0-2"
+      label_zh: "冷启动"
+      label_en: "Cold Start"
+      confidence_range: 0.0
+      population_weight: 1.0
+      personal_weight: 0.0
+      description_zh: "完全使用人口模型，不做任何个性化"
+      description_en: "100% population model, no personalization"
+      behavior: >
+        使用 City Emotion Map 的人口分布。
+        推荐理由使用通用模板，不引用个人历史。
+
+    early:
+      session_range: "3-5"
+      label_zh: "早期"
+      label_en: "Early"
+      confidence_range: { min: 0.1, max: 0.3 }
+      population_weight: 0.8
+      personal_weight: 0.2
+      description_zh: "以人口模型为主，少量融入新兴个人信号"
+      description_en: "Primarily population model, with emerging personal signals"
+      behavior: >
+        人口模型决定主要推荐排序。
+        个人信号仅在排序接近时作为次要参考。
+        不生成个性化解释（避免「我猜你喜欢…」的误导）。
+
+    developing:
+      session_range: "6-10"
+      label_zh: "发展中"
+      label_en: "Developing"
+      confidence_range: { min: 0.3, max: 0.6 }
+      population_weight: 0.5
+      personal_weight: 0.5
+      description_zh: "人口模型与个人信号平分权重"
+      description_en: "Equal blend of population and personal signals"
+      behavior: >
+        开始生成个性化解释（「注意到你常去安静的地方…」）。
+        个性化权重从 session 6 的 20% 线性增长到 session 10 的 50%。
+        监控个性化推荐的质量，防止回退。
+
+    established:
+      session_range: "11-25"
+      label_zh: "稳定期"
+      label_en: "Established"
+      confidence_range: { min: 0.6, max: 0.8 }
+      population_weight: 0.3
+      personal_weight: 0.7
+      description_zh: "个人信号为主，人口模型为参照"
+      description_en: "Personal signals primary, population model as reference"
+      behavior: >
+        推荐排序主要由个人偏好决定。
+        人口模型用于检测异常（个人模型是否过度偏离合理范围）。
+        提供详细个性化解释。
+
+    mature:
+      session_range: "25+"
+      label_zh: "成熟期"
+      label_en: "Mature"
+      confidence_range: { min: 0.8, max: 1.0 }
+      population_weight: 0.15
+      personal_weight: 0.85
+      description_zh: "高度个性化，人口模型仅作先验/调节器"
+      description_en: "Highly personalized, population model only as prior/regulator"
+      behavior: >
+        推荐排序完全由个人偏好主导。
+        人口模型仅用于：(1) 安全约束, (2) 探索性推荐多样性,
+        (3) 检测模型漂移。
+        完整的个性化解释和记忆引用。
+
+  blending_formula:
+    description: "通用混合公式"
+    description_en: "General blending formula"
+    formula: >
+      final_weight = population_weight * (1 - personalization_confidence)
+                     + personal_weight * personalization_confidence
+    description_zh: >
+      每个推荐决策的最终权重是人口模型和个人模型的加权组合。
+      personalization_confidence 是该维度的独立置信度（见 per_signal_confidence）。
+    description_en: >
+      Each recommendation decision blends population and personal model
+      using the per-dimension personalization_confidence.
+
+  per_signal_confidence:
+    description: >
+      每个个性化维度有独立的置信度，基于各自的观测次数。
+      不是所有维度同步成长——用户可能在 need_weights 上已有足够数据
+      但 emotion_calibration 仍处于冷启动。
+    description_en: >
+      Each personalization dimension has independent confidence based on
+      its own observation count. Not all dimensions grow in sync.
+    dimensions:
+      - id: need_weights
+        description_zh: "需求权重置信度"
+        observation_source: "推荐反馈中的需求满足记录"
+        description_en: "Need weight confidence"
+
+      - id: emotion_calibration
+        description_zh: "情绪校准置信度"
+        observation_source: "情绪词汇使用 + 后续行为一致性"
+        description_en: "Emotion calibration confidence"
+
+      - id: intensity_calibration
+        description_zh: "强度校准置信度"
+        observation_source: "自我报告 vs 行为信号的一致性比较"
+        description_en: "Intensity calibration confidence"
+
+      - id: atmosphere_preference_weights
+        description_zh: "氛围偏好置信度"
+        observation_source: "正向/负向氛围空间结果"
+        description_en: "Atmosphere preference confidence"
+
+      - id: space_preference_model
+        description_zh: "空间偏好置信度"
+        observation_source: "每场景类型的独立计数"
+        description_en: "Space preference confidence (per scene type)"
+
+  confidence_update:
+    description: "置信度更新规则"
+    description_en: "Confidence update rules"
+    per_session_increment: 0.05
+    max_confidence: 1.0
+    description_zh: >
+      每次相关会话后，该维度的置信度增加 0.05。
+      「相关」指该会话产生了可用于该维度学习的信号。
+      最大置信度为 1.0。
+    decay:
+      inactive_rate: 0.01
+      unit: "每天"
+      description_zh: >
+        如果用户持续无会话，置信度每天衰减 0.01。
+        这确保长期不活跃用户的个性化逐渐淡出。
+      description_en: >
+        If user has no sessions, confidence decays at 0.01/day.
+        Ensures personalization fades for long-inactive users.
+
+  fallback_behavior:
+    description: "低置信度维度的回退行为"
+    description_en: "Fallback behavior for low-confidence dimensions"
+    threshold: 0.3
+    rule_zh: "当某维度的个人置信度 < 0.3 时，该维度始终使用人口默认值"
+    rule_en: >
+      When a dimension's personal confidence < 0.3,
+      always use the population default for that dimension.
+    description: >
+      即使用户整体处于 developing 阶段（confidence > 0.3），
+      如果 emotion_calibration 维度的独立置信度 < 0.3，
+      情绪校准仍使用人口默认值。
+      这允许不同维度以不同速度个性化。
+
+
+# ============================================================
+# 10.4: Cold-Start Personalization Ramp
+# 冷启动个性化阶梯 — 定义新用户如何逐步进入个性化
+# ============================================================
+
+cold_start_strategy:
+  description: >
+    新用户不能立刻获得个性化推荐（数据不足，个性化反而降低质量）。
+    冷启动阶梯定义了从完全人口模型到高度个性化的四个阶段。
+  description_en: >
+    New users cannot receive personalized recommendations immediately
+    (insufficient data, personalization would reduce quality).
+    The cold-start ramp defines four phases from population-only to
+    highly personalized.
+
+  phase_1_population:
+    session_range: "1-2"
+    label_zh: "人口阶段"
+    label_en: "Population Phase"
+    description_zh: >
+      完全使用 City Emotion Map 人口分布。
+      使用城市级别的结果基准。
+      观察并记录所有信号但不做个性化。
+      优先目标：通过可靠、人口支撑的推荐建立信任。
+    description_en: >
+      Fully use City Emotion Map population distributions.
+      Use city-level outcome benchmarks.
+      Observe and record all signals without personalizing.
+      Priority: build trust through reliable, population-backed recommendations.
+    population_weight: 1.0
+    personal_weight: 0.0
+    data_collection: "active"
+    personalization: "none"
+    priority: "trust_building"
+    user_experience:
+      - "推荐基于城市热门和人口平均"
+      - "推荐理由不引用个人历史"
+      - "推荐多样性高（覆盖多种场景类型）"
+
+  phase_2_signal_collection:
+    session_range: "3-5"
+    label_zh: "信号收集阶段"
+    label_en: "Signal Collection Phase"
+    description_zh: >
+      仍使用人口模型做推荐。
+      开始在影子模式下计算个人本体权重。
+      比较个人影子模型与人口模型的表现。
+      如果个人模型显示 >= 0.05 的改进：准备进入 Phase 3。
+    description_en: >
+      Still use population model for recommendations.
+      Begin computing personal ontology weights in shadow mode.
+      Compare personal shadow model vs population model performance.
+      If personal model shows >= 0.05 improvement: prepare for Phase 3.
+    population_weight: 1.0
+    personal_weight: 0.0
+    data_collection: "active"
+    personalization: "shadow_only"
+    shadow_model:
+      description_zh: >
+        影子模型计算但不用于推荐。记录两种模型的推荐结果，
+        当有反馈时比较哪个模型的推荐更准确。
+      description_en: >
+        Shadow model computes but does not influence recommendations.
+        Records both models' recommendations and compares accuracy
+        when feedback arrives.
+    promotion_criteria:
+      improvement_threshold: 0.05
+      metric: "recommendation_accuracy_delta"
+      description_zh: >
+        个人影子模型的推荐准确率需比人口模型高 >= 0.05 才能晋升到 Phase 3。
+        准确率定义：推荐被用户确认访问且 mood_after != worse 的比例。
+      description_en: >
+        Personal shadow model must show >= 0.05 improvement over population
+        model in recommendation accuracy to promote to Phase 3.
+
+  phase_3_blend:
+    session_range: "6-10"
+    label_zh: "混合阶段"
+    label_en: "Blend Phase"
+    description_zh: >
+      个人模型 + 人口模型混合使用。
+      个人权重从 session 6 的 20% 线性增长到 session 10 的 50%。
+      监控个性化推荐质量是否有回退。
+    description_en: >
+      Blend personal + population using confidence tier formula.
+      Personal weight starts at 20% at session 6, grows to 50% by session 10.
+      Monitor for personalization quality regression.
+    population_weight: "dynamic"
+    personal_weight: "dynamic"
+    blend_schedule:
+      session_6: { personal: 0.20, population: 0.80 }
+      session_7: { personal: 0.275, population: 0.725 }
+      session_8: { personal: 0.35, population: 0.65 }
+      session_9: { personal: 0.425, population: 0.575 }
+      session_10: { personal: 0.50, population: 0.50 }
+    data_collection: "active"
+    personalization: "blended"
+    regression_monitor:
+      description_zh: >
+        比较混合模型与纯人口模型的推荐准确率。
+        如果混合模型准确率低于人口模型 0.03 以上，
+        触发回退：将 personal_weight 降低 0.1 并标记该维度为需要更多数据。
+      description_en: >
+        Compare blended model accuracy vs pure population model.
+        If blended accuracy drops below population by > 0.03,
+        trigger fallback: reduce personal_weight by 0.1 and flag
+        the dimension as needing more data.
+      regression_threshold: -0.03
+      fallback_action: "reduce personal_weight by 0.1"
+
+  phase_4_personal_primary:
+    session_range: "11+"
+    label_zh: "个人主导阶段"
+    label_en: "Personal Primary Phase"
+    description_zh: >
+      个人模型为主（70-85%，取决于置信度）。
+      人口模型作为先验和调节器。
+      持续学习，慢速适应。
+    description_en: >
+      Personal model is primary (70-85% depending on confidence).
+      Population model serves as prior/regulator.
+      Continuous learning with slow adaptation rate.
+    population_weight: "0.15 - 0.30 (based on confidence)"
+    personal_weight: "0.70 - 0.85 (based on confidence)"
+    data_collection: "active"
+    personalization: "primary"
+    population_roles:
+      - role: safety_constraint
+        description_zh: "安全约束不可被个性化覆盖"
+        description_en: "Safety constraints cannot be overridden by personalization"
+      - role: variety_enforcer
+        description_zh: "确保推荐多样性，防止个性化导致单一化"
+        description_en: "Ensure recommendation variety, prevent personalization tunnel"
+      - role: drift_detector
+        description_zh: "检测个人模型是否过度偏离合理范围"
+        description_en: "Detect if personal model drifts unreasonably from population"
+
+  session_count_reset:
+    description: "长期不活跃后的会话计数重置"
+    description_en: "Session count reset after long inactivity"
+    inactive_threshold_days: 90
+    reset_to_phase: 2
+    description_zh: >
+      如果用户超过 90 天不活跃，重置到 Phase 2（不是 Phase 1）。
+      Phase 2 而非 Phase 1 的原因：用户已有部分学习数据，
+      重新进入信号收集阶段可以验证这些数据是否仍然有效，
+      而非从零开始丢弃历史信息。
+    description_en: >
+      If user inactive > 90 days, reset to Phase 2 (not Phase 1).
+      Phase 2 (not Phase 1) because: user has some learned data;
+      re-entering signal collection validates whether historical
+      data is still relevant, rather than discarding it entirely.
+    data_retention_during_reset:
+      description_zh: "重置时不删除历史学习数据，仅重新验证其有效性"
+      description_en: "Historical learning data is not deleted on reset, only re-validated"
+      signals_to_revalidate:
+        - need_weights
+        - emotion_calibration
+        - intensity_calibration
+        - atmosphere_preference_weights
+        - space_preference_model
+
+
+# ============================================================
+# 10.5: Personalization Governance Boundaries
+# 个性化治理边界 — 定义个性化绝不允许触碰的红线
+# ============================================================
+
+governance_boundaries:
+  description: >
+    个性化帮助用户但绝不操控用户。
+    治理边界定义了个性化系统的硬性限制，违反这些限制的个性化策略
+    必须被系统级拦截器阻止，无论数据模型显示什么。
+  description_en: >
+    Personalization helps but never manipulates.
+    Governance boundaries define hard limits that personalization must
+    never cross, enforced by system-level interceptors regardless of
+    what the data model suggests.
+
+  # ── 反操控规则 ──
+  anti_manipulation_rules:
+    description_zh: "个性化绝不允许用于情绪操控"
+    description_en: "Personalization must never be used for emotional exploitation"
+    rules:
+      - id: no_emotional_exploitation
+        rule_zh: >
+          绝不使用个性化来通过情绪剥削提高用户参与度。
+          例如：检测到用户在孤独时更活跃，就故意在用户状态良好时
+          制造孤独感以提高使用频率。
+        rule_en: >
+          NEVER use personalization to increase engagement through
+          emotional exploitation. Example: detecting user is more active
+          when lonely and deliberately inducing loneliness when user
+          is in good state to increase usage frequency.
+        enforcement: "system_interceptor"
+        severity: "critical"
+
+      - id: no_recovery_override_for_stimulation
+        rule_zh: >
+          当用户情绪状态显示恢复需求时，绝不推送高刺激选择。
+          recovery need 优先级高于所有个性化信号。
+          例如：用户处于 fatigue 状态且个性化数据显示偏好 exploration，
+          系统仍然优先推荐 recovery 类场景。
+        rule_en: >
+          NEVER push users toward high-stimulation choices when their
+          emotional state indicates recovery need. Recovery need takes
+          priority over all personalization signals.
+        enforcement: "need_priority_override"
+        severity: "critical"
+
+      - id: no_dependency_creation
+        rule_zh: >
+          如果用户持续关闭推荐，降低个性化权重而非增加推送力度。
+          绝不创建系统依赖性。
+          用户反复拒绝 = 系统应该「退后」，而非「更用力推」。
+        rule_en: >
+          If user consistently dismisses recommendations, REDUCE
+          personalization weight, not increase pushiness.
+          NEVER create dependency on the system.
+          User repeatedly declining = system should back off, not push harder.
+        enforcement: "dismissal_response_policy"
+        severity: "high"
+
+      - id: no_safety_override
+        rule_zh: >
+          绝不使用个性化覆盖安全约束。
+          包括但不限于：深夜安全、身体安全、心理健康安全。
+        rule_en: >
+          NEVER use personalization to override safety constraints.
+          Including but not limited to: late-night safety, physical safety,
+          mental health safety.
+        enforcement: "safety_interceptor"
+        severity: "critical"
+
+  # ── 自主性保护 ──
+  autonomy_preservation:
+    description_zh: "保护用户自主决策权"
+    description_en: "Protect user autonomous decision-making"
+    rules:
+      - id: dismissal_response
+        rule_zh: >
+          如果用户在连续 3+ 次会话中关闭个性化推荐，
+          降低个性化权重 0.1。不是惩罚用户，而是系统承认
+          当前个性化策略可能不适用。
+        rule_en: >
+          If user dismisses personalized recommendations in 3+
+          consecutive sessions, reduce personalization weight by 0.1.
+        trigger: "3 consecutive dismissals"
+        action: "reduce personalization weight by 0.1"
+        max_reduction: 0.3
+        recovery: "new positive signal restores weight normally"
+
+      - id: skip_interpretation
+        rule_zh: >
+          如果用户明确跳过推荐，不要将其解释为「再努力推」，
+          而是解释为「换个方向」。
+          跳过 = 当前方向不对，而非力度不够。
+        rule_en: >
+          If user explicitly skips recommendations, do NOT interpret
+          this as "try harder" — interpret as "try differently".
+          Skipping = wrong direction, not insufficient push.
+        action: "diversify recommendation strategy"
+
+      - id: variety_requirement
+        rule_zh: >
+          个性化绝不允许将推荐缩小到单一场景类型，
+          即使用户总是选择该类型。
+          最少保留 2 种不同场景类型在推荐结果中。
+        rule_en: >
+          Personalization must always offer variety — never narrow
+          to single scene type even if user always picks it.
+          Minimum 2 different scene types in recommendation results.
+        minimum_scene_types: 2
+        rationale_zh: >
+          即使用户总是选择咖啡馆，系统仍应偶尔推荐公园或书店。
+          这不是无视用户偏好，而是防止偏好固化，
+          保持用户的选择空间和意外发现的可能。
+        rationale_en: >
+          Even if user always picks cafes, the system should occasionally
+          recommend parks or bookstores. This prevents preference
+          ossification and preserves serendipity.
+
+  # ── 安全覆盖 ──
+  safety_overrides:
+    description_zh: "安全约束绝对优先于个性化"
+    description_en: "Safety constraints always override personalization"
+    rules:
+      - id: recovery_priority
+        rule_zh: "recovery need 始终优先于个性化信号"
+        rule_en: "Recovery need always takes priority over personalization signals"
+        trigger: "emotion_state indicates recovery need (energy_level = low/depleted)"
+        action: "override personalization to prioritize recovery-aligned recommendations"
+
+      - id: crisis_short_circuit
+        rule_zh: "危机检测短路所有个性化"
+        rule_en: "Crisis detection short-circuits all personalization"
+        trigger: "crisis_indicators detected (grief, existential_stress, severe isolation)"
+        action: "bypass personalization entirely, use safety-first recommendation protocol"
+
+      - id: late_night_safety
+        rule_zh: "深夜安全约束不可被个性化覆盖"
+        rule_en: "Late-night safety constraints cannot be overridden by personalization"
+        trigger: "time = night (22:00-06:00)"
+        action: >
+          即使个性化数据显示用户偏好户外释放空间，
+          深夜时段仍然优先推荐室内安全空间。
+          例外：用户历史数据显示稳定的深夜户外活动模式
+          且有 >= 10 次安全的深夜出行记录。
+
+  # ── 数据权利 ──
+  data_rights:
+    description_zh: "用户对其个性化数据的完整权利"
+    description_en: "Users have full rights over their personalization data"
+    rights:
+      - id: right_to_export
+        name_zh: "导出权"
+        name_en: "Right to Export"
+        description_zh: >
+          用户可以请求以人类可读格式导出所有个性化数据。
+          包括：需求权重、情绪校准、强度校准、氛围偏好、空间偏好。
+        description_en: >
+          User can request all personalization data in human-readable format.
+          Includes: need weights, emotion calibration, intensity calibration,
+          atmosphere preferences, space preferences.
+        format: "JSON with bilingual labels"
+
+      - id: right_to_deletion
+        name_zh: "删除权"
+        name_en: "Right to Deletion"
+        description_zh: >
+          用户可以删除所有个性化数据，重置为冷启动状态。
+          删除操作不可逆，用户将回到完全人口模型。
+        description_en: >
+          User can delete all personalization data, resetting to cold-start.
+          Deletion is irreversible; user returns to full population model.
+        effect: "reset to phase_1_population"
+
+      - id: right_to_explanation
+        name_zh: "解释权"
+        name_en: "Right to Explanation"
+        description_zh: >
+          用户可以问「为什么推荐这个？」并获得个性化感知的回答。
+          回答应透明地引用个性化因素。
+        description_en: >
+          User can ask "why this recommendation?" and get a
+          personalization-aware answer that transparently references
+          personalization factors.
+        example_zh: >
+          「推荐这个咖啡馆是因为你之前在类似的安静空间里感到好转，
+          而且你通常偏好温暖灯光的环境。」
+        example_en: >
+          "This cafe is recommended because you previously felt better
+          in similar quiet spaces, and you typically prefer warm lighting."
+
+      - id: data_retention
+        name_zh: "数据保留期限"
+        name_en: "Data Retention"
+        retention_days: 365
+        description_zh: >
+          个性化数据在用户不活跃 365 天后自动删除。
+          90 天不活跃触发 session_count_reset（回到 Phase 2），
+          365 天不活跃触发数据清除。
+        description_en: >
+          Personalization data auto-deleted after 365 days of inactivity.
+          90-day inactivity triggers session_count_reset (back to Phase 2);
+          365-day inactivity triggers data deletion.
+        lifecycle:
+          - inactive_90_days: "session_count_reset to phase 2"
+          - inactive_365_days: "full data deletion"
+
+  # ── 群体学习边界 ──
+  population_learning_boundary:
+    description_zh: "个人数据绝不泄露到群体学习"
+    description_en: "Individual data NEVER flows to population learning"
+    rules:
+      - id: no_individual_exposure
+        rule_zh: >
+          个体个性化数据绝不暴露给群体聚合。
+          只有匿名化、聚合化的模式才能贡献给群体级学习。
+        rule_en: >
+          Individual personalization data is NEVER exposed to population
+          aggregation. Only anonymized, aggregated patterns contribute
+          to population-level learning.
+        enforcement: "data_isolation_layer"
+
+      - id: per_user_storage
+        rule_zh: >
+          个性化模型按用户存储，绝不共享。
+          用户 A 的 emotion_calibration 不影响用户 B 的推荐。
+        rule_en: >
+          Personalization models are stored per-user, never shared.
+          User A's emotion_calibration does not influence User B's recommendations.
+        enforcement: "user_id_scoped_queries_only"
+
+      - id: aggregation_minimum
+        rule_zh: >
+          如果某个群体级聚合的参与用户 < 50，
+          该聚合不用于更新 City Emotion Map。
+          防止小群体数据导致的偏见。
+        rule_en: >
+          If a population-level aggregation involves < 50 users,
+          it must NOT be used to update City Emotion Map.
+          Prevents bias from small group data.
+        minimum_users_for_aggregation: 50
+
+
+# ============================================================
+# 验证规则
+# ============================================================
+
+validation:
+  rules:
+    - id: need_weights_sum_to_one
+      description_zh: "need_weights 四项之和必须归一化为 1.0"
+      description_en: "need_weights must sum to 1.0 after normalization"
+      check: "sum(recovery, exploration, connection, release) == 1.0"
+
+    - id: emotion_calibration_weights_sum_to_one
+      description_zh: "每个 user_term 的 emotion_weights 之和必须为 1.0"
+      description_en: "Each user_term's emotion_weights must sum to 1.0"
+      check: "sum(emotion_weights.values()) == 1.0 for each user_term"
+
+    - id: calibration_factor_range
+      description_zh: "intensity_calibration.calibration_factor 必须在 [0.7, 1.3]"
+      description_en: "calibration_factor must be within [0.7, 1.3]"
+      check: "0.7 <= calibration_factor <= 1.3"
+
+    - id: affinity_score_range
+      description_zh: "所有 affinity_score 必须在 [0.0, 1.0]"
+      description_en: "All affinity_score values must be within [0.0, 1.0]"
+      check: "0.0 <= affinity_score <= 1.0"
+
+    - id: confidence_range
+      description_zh: "所有 confidence 值必须在 [0.0, 1.0]"
+      description_en: "All confidence values must be within [0.0, 1.0]"
+      check: "0.0 <= confidence <= 1.0"
+
+    - id: blending_formula_consistency
+      description_zh: "population_weight + personal_weight = 1.0 在所有 phase 中"
+      description_en: "population_weight + personal_weight = 1.0 in all phases"
+      check: "population_weight + personal_weight == 1.0"
+
+    - id: minimum_observations_positive
+      description_zh: "minimum_observations 必须为正整数"
+      description_en: "minimum_observations must be positive integer"
+      check: "minimum_observations > 0"
+
+    - id: half_life_positive
+      description_zh: "preference_decay.half_life_days 必须为正数"
+      description_en: "half_life_days must be positive"
+      check: "half_life_days > 0"
+
+    - id: bilingual_governance
+      description_zh: "所有治理规则必须同时提供中文和英文"
+      description_en: "All governance rules must include both _zh and _en"
+      check: "Every rule must have both *_zh and *_en fields"
+
+    - id: no_personalization_in_governance_override
+      description_zh: "safety_overrides 中的规则不可被任何个性化参数修改"
+      description_en: "Safety override rules cannot be modified by any personalization parameter"
+      check: "safety_overrides are immutable system-level constraints"
+
+    - id: atmosphere_references_valid
+      description_zh: "atmosphere_preference_weights 引用的 group ID 必须存在于 atmosphere_taxonomy.yaml"
+      description_en: "Atmosphere group IDs must exist in atmosphere_taxonomy.yaml"
+      valid_ids: [safety, release, exploration, connection, observation]
+      check: "All keys in atmosphere_preference_weights must be in valid_ids"
+
+    - id: need_references_valid
+      description_zh: "need_weights 引用的 need ID 必须存在于 need_graph.yaml"
+      description_en: "Need IDs must exist in need_graph.yaml"
+      valid_ids: [recovery, exploration, connection, release]
+      check: "All keys in need_weights must be in valid_ids"

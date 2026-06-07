@@ -1,0 +1,19 @@
+{
+  "id": "DATE_NIGHT-011",
+  "scene_type": "date_night",
+  "user_input": "今天阳光好好，想和对象出去走走",
+  "emotion_tag": "happy",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 150,
+    "duration_minutes": 180,
+    "companions": "couple",
+    "weather": "sunny"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

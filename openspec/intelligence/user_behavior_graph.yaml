@@ -1,0 +1,1076 @@
+# Go Now — User Behavior Graph
+# 跨用户（匿名化）行为模式聚合规范
+# 发现群体级别的行为智能，同时保护个人隐私
+# schema_version: user_behavior_graph_v1
+
+schema_version: "user_behavior_graph_v1"
+
+metadata:
+  description: "跨用户行为模式聚合规范 — 从个体行为中发现群体智慧"
+  description_en: "Cross-user anonymized behavior pattern aggregation — discovering population intelligence from individual behavior"
+  scope: "population-level intelligence; all data is aggregated and anonymized"
+  privacy_model: "k-anonymity with minimum cohort size guarantees"
+  depends_on:
+    - "emotion/emotion_hierarchy_v1"
+    - "emotion/need_graph_v1"
+    - "recommendation/archetypes/taxonomy/taxonomy_orientations_v1"
+    - "recommendation/archetypes/taxonomy/taxonomy_clusters_v1"
+    - "specs/behavioral-outcome-learning/spec.md"
+
+# ============================================================================
+# Section 8.1: Anonymized Pattern Aggregation Contract
+# 匿名化模式聚合契约
+# ============================================================================
+# 定义如何跨用户聚合行为模式：
+# - 用户身份在聚合时剥离
+# - 用户按 (城市, 时段, 行为等级) 分组，不按个体特征分组
+# - 最小队列规模保障 k-anonymity
+# ============================================================================
+
+anonymization_contract:
+  schema_version: "anonymization_v1"
+
+  # ── 用户身份剥离 ──
+  user_id_stripping:
+    description_zh: "聚合时剥离所有用户身份标识，替换为匿名队列 ID"
+    description_en: "At aggregation time, all user_id fields are replaced with anonymous cohort_ids"
+    enforcement_point: "aggregation_pipeline"
+    rules:
+      - field: "user_id"
+        action: "drop"
+        timing: "before_aggregation"
+      - field: "emotion_session_id"
+        action: "drop"
+        timing: "before_aggregation"
+      - field: "action_session_id"
+        action: "replace_with_anonymous_hash"
+        timing: "before_aggregation"
+      - field: "place_id"
+        action: "keep_as_is"
+        reason: "place_id 是公共 POI 标识，不关联个人身份"
+        reason_en: "place_id is a public POI identifier, not linked to individual identity"
+
+  # ── 队列分配 ──
+  cohort_assignment:
+    description_zh: "用户按 (城市, 时段, 行为等级) 分组，不按个体特征分组"
+    description_en: "Users grouped by (city, time_period, behavioral_level) — NOT by individual characteristics"
+    grouping_dimensions:
+      - dimension: city_id
+        type: "categorical"
+        source: "ActionSession.place_id → city lookup"
+        granularity: "city_level"
+        reason: "城市级粒度防止小区域重识别"
+        reason_en: "City-level granularity prevents re-identification from small areas"
+
+      - dimension: time_of_day_bucket
+        type: "categorical"
+        values: ["morning", "afternoon", "evening", "night"]
+        source: "emotion_hierarchy.yaml temporal_variants.time_slots"
+        reason: "时段划分复用已有时间模型"
+        reason_en: "Time buckets reuse existing temporal model"
+
+      - dimension: day_type
+        type: "categorical"
+        values: ["weekday", "weekend", "holiday"]
+        source: "session timestamp"
+
+      - dimension: behavioral_level
+        type: "ordinal"
+        range: [0, 5]
+        source: "ActionOutcomeRecord.behavioral_level"
+        reason: "行为等级是行为参与度指标，不暴露个人特征"
+        reason_en: "Behavioral level is an engagement metric, not a personal characteristic"
+    cohort_id_format: "{city_id}:{time_bucket}:{day_type}:{level_range}"
+    example: "beijing:morning:weekday:L2-L3"
+    excluded_dimensions:
+      - "emotion_intensity (过于个体化)"
+      - "specific_place_type (可能缩小到个人)"
+      - "user_preferences (直接个人数据)"
+
+  # ── 最小队列规模 ──
+  minimum_cohort_size:
+    value: 50
+    description_zh: "队列内至少 50 个独立用户，否则该队列数据不参与聚合"
+    description_en: "Cohort must contain at least 50 unique users; otherwise that cohort's data is excluded from aggregation"
+    enforcement: "hard_gate"
+    fallback: "merge with adjacent time_bucket or adjacent behavioral_level range"
+
+  # ── 不可重识别保障 ──
+  no_reidentification:
+    description_zh: "聚合数据不得允许重建个体轨迹"
+    description_en: "Aggregated data must not allow reconstruction of individual trajectories"
+    guarantees:
+      - "No individual session timestamps in aggregated output"
+      - "No place sequences (轨迹) in aggregated output"
+      - "All outputs are statistical distributions or counts"
+      - "No user_id, session_id, or any direct identifier in any output"
+      - "Cohort assignment is deterministic but irreversible (no reverse lookup)"
+    audit_rules:
+      - rule: "output_contains_user_id_field"
+        severity: "fatal"
+        action: "reject_output"
+      - rule: "output_contains_sequential_place_pattern"
+        severity: "warning"
+        action: "flag_for_review"
+
+# ── 模式签名格式 ──
+pattern_signature_format:
+  description_zh: "定义行为模式在聚合层的签名结构"
+  description_en: "Defines the signature structure for behavioral patterns at the aggregation level"
+  structure:
+    emotion_tag:
+      type: "string"
+      source: "emotion_hierarchy.yaml — base_emotion.id or sub_emotion.id"
+      example: "fatigue"
+    intensity_range:
+      type: "string"
+      format: "low-mid"
+      values: ["1-3", "4-5", "6-7", "8-10"]
+      description_zh: "强度区间（非精确值），防止小样本下的个体暴露"
+      description_en: "Intensity range (not exact value) to prevent individual exposure in small samples"
+    need_type:
+      type: "string"
+      source: "need_graph.yaml — node.id"
+      values: ["recovery", "exploration", "connection", "release"]
+    scene_type:
+      type: "string"
+      source: "Place.scene_tags"
+      example: "quiet_cafe"
+    outcome_class:
+      type: "string"
+      values:
+        - value: "positive"
+          condition: "emotion_delta > 0.2"
+          label_zh: "积极"
+        - value: "neutral"
+          condition: "-0.2 <= emotion_delta <= 0.2"
+          label_zh: "中性"
+        - value: "negative"
+          condition: "emotion_delta < -0.2"
+          label_zh: "消极"
+      description_zh: "结果分类（非精确 delta），保护个体情绪数据"
+      description_en: "Outcome class (not exact delta) to protect individual emotion data"
+
+  examples:
+    - signature:
+        emotion_tag: "fatigue"
+        intensity_range: "6-7"
+        need_type: "recovery"
+        scene_type: "quiet_cafe"
+        outcome_class: "positive"
+      meaning_zh: "中高强度疲劳时，去安静咖啡馆，情绪改善"
+      meaning_en: "At high fatigue intensity, going to quiet cafe led to positive emotional shift"
+
+    - signature:
+        emotion_tag: "work_stress"
+        intensity_range: "8-10"
+        need_type: "release"
+        scene_type: "outdoor_park"
+        outcome_class: "positive"
+      meaning_zh: "极高工作压力时，去户外公园，情绪改善"
+      meaning_en: "At extreme work stress, outdoor park led to positive emotional shift"
+
+    - signature:
+        emotion_tag: "loneliness"
+        intensity_range: "4-5"
+        need_type: "connection"
+        scene_type: "community_cafe"
+        outcome_class: "neutral"
+      meaning_zh: "中等孤独感时，去社区咖啡馆，情绪无明显变化"
+      meaning_en: "At moderate loneliness, community cafe led to neutral emotional shift"
+
+# ── 聚合方法 ──
+aggregation_methods:
+  description_zh: "模式聚合的统计方法"
+  description_en: "Statistical methods for pattern aggregation"
+
+  frequency_count:
+    description_zh: "有多少用户呈现此模式"
+    description_en: "How many users show this pattern"
+    type: "integer"
+    min_value: 0
+    source: "COUNT(DISTINCT cohort_member_id) WHERE pattern_signature matches"
+
+  success_rate:
+    description_zh: "此模式中结果为 positive 的百分比"
+    description_en: "Percentage of pattern instances with positive outcome"
+    type: "float"
+    range: [0.0, 1.0]
+    formula: "positive_count / total_count"
+    smoothing: "Laplace smoothing with alpha=1 to handle zero counts"
+
+  confidence:
+    description_zh: "基于样本量的置信度"
+    description_en: "Confidence based on sample size"
+    type: "float"
+    range: "0.0 to 1.0 (exclusive upper bound)"
+    formula: "1 - e^(-0.01 * n)"
+    formula_description_zh: "样本量 n 的置信度函数，n=50 时 ≈ 0.39，n=100 时 ≈ 0.63，n=200 时 ≈ 0.86，n=500 时 ≈ 0.99"
+    formula_description_en: "Confidence function of sample size n; n=50 → ≈0.39, n=100 → ≈0.63, n=200 → ≈0.86, n=500 → ≈0.99"
+    reference_points:
+      - { n: 30,  confidence: 0.26 }
+      - { n: 50,  confidence: 0.39 }
+      - { n: 100, confidence: 0.63 }
+      - { n: 200, confidence: 0.86 }
+      - { n: 300, confidence: 0.95 }
+      - { n: 500, confidence: 0.99 }
+    usage_zh: "置信度用于加权聚合结果；高置信度模式在推荐评分中权重更高"
+    usage_en: "Confidence weights aggregated results; high-confidence patterns get stronger scoring boosts"
+
+# ── 数据新鲜度 ──
+data_freshness:
+  description_zh: "聚合模式的更新策略"
+  description_en: "Update strategy for aggregated patterns"
+  recomputation_frequency: "weekly"
+  rolling_window: "30_days"
+  description_detail_zh: "每周从过去 30 天的滚动窗口重新计算所有聚合模式"
+  description_detail_en: "Patterns recomputed weekly from 30-day rolling window"
+  stale_threshold: "45_days"
+  stale_action: "mark_as_low_confidence"
+  reason_zh: "30 天窗口平衡了数据新鲜度与统计稳定性；超过 45 天未更新的模式自动降级"
+  reason_en: "30-day window balances freshness with statistical stability; patterns older than 45 days auto-downgrade"
+
+# ============================================================================
+# Section 8.2: Population Need Distribution Schema
+# 群体需求分布模式
+# ============================================================================
+# 定义如何为上下文元组计算需求分布：
+# - 复合键: (城市, 时段, 日类型, 情绪标签)
+# - 三种分布类型: 基础分布 / 结果加权 / 混合
+# - 冷启动集成: 新用户默认使用群体分布
+# ============================================================================
+
+population_need_distribution:
+  schema_version: "need_distribution_v1"
+
+  # ── 复合键 ──
+  composite_key:
+    description_zh: "需求分布的查询键"
+    description_en: "Query key for need distributions"
+    fields:
+      - field: city_id
+        type: "integer"
+        source: "ActionSession → Place → City"
+        description_zh: "城市标识"
+        description_en: "City identifier"
+
+      - field: time_of_day_bucket
+        type: "string"
+        values: ["morning", "afternoon", "evening", "night"]
+        source: "emotion_hierarchy.yaml temporal_variants.time_slots"
+
+      - field: day_type
+        type: "string"
+        values: ["weekday", "weekend", "holiday"]
+
+      - field: emotion_tag
+        type: "string"
+        source: "emotion_hierarchy.yaml — base_emotion.id"
+        values: ["fatigue", "stress", "boredom", "sadness", "excitement", "loneliness", "restlessness"]
+    example_key: "(beijing, morning, weekday, stress)"
+
+  # ── 分布字段 ──
+  fields:
+    need_distribution:
+      type: "jsonb"
+      structure: "need_type → weight (float)"
+      constraint: "weights sum to 1.0"
+      need_types:
+        source: "need_graph.yaml nodes"
+        values:
+          - id: recovery
+            label_zh: "恢复"
+          - id: exploration
+            label_zh: "探索"
+          - id: connection
+            label_zh: "连接"
+          - id: release
+            label_zh: "释放"
+      example:
+        recovery: 0.55
+        exploration: 0.15
+        connection: 0.10
+        release: 0.20
+      normalization: "softmax or explicit normalization to sum=1.0"
+
+    sample_size:
+      type: "integer"
+      description_zh: "此上下文元组中的独立会话数"
+      description_en: "Number of unique sessions in this context tuple"
+
+    confidence:
+      type: "float"
+      formula: "1 - e^(-0.01 * sample_size)"
+      source: "reuse from aggregation_methods.confidence"
+
+    last_updated:
+      type: "datetime"
+      description_zh: "此分布最后计算时间"
+      description_en: "When this distribution was last computed"
+
+  # ── 最小样本量 ──
+  minimum_sample:
+    value: 30
+    description_zh: "每个上下文元组至少 30 个会话；不足时使用 fallback"
+    description_en: "Minimum 30 sessions per context tuple; use fallback when insufficient"
+    fallback_chain:
+      - level: 1
+        key: "(city_id, time_of_day_bucket, emotion_tag)"
+        action: "drop day_type"
+        description_zh: "去除日类型维度，扩大样本池"
+        description_en: "Drop day_type dimension to enlarge sample pool"
+      - level: 2
+        key: "(city_id, emotion_tag)"
+        action: "drop time and day_type"
+        description_zh: "仅按城市和情绪，进一步扩大样本池"
+        description_en: "Keep only city and emotion to further enlarge sample pool"
+      - level: 3
+        key: "(emotion_tag)"
+        action: "city-agnostic global distribution"
+        description_zh: "全城市级别的全局情绪分布"
+        description_en: "Global city-agnostic distribution for this emotion"
+
+  # ── 冷启动集成 ──
+  cold_start_integration:
+    description_zh: "新用户无历史数据时，使用群体分布作为默认需求权重"
+    description_en: "When a new user has no history, use population distribution as default need weights"
+    trigger_condition: "UserBehaviorState.recent_patterns IS NULL OR empty"
+    lookup_path:
+      - step: 1
+        action: "Match user's current (city, time, emotion) to population_need_distribution composite_key"
+      - step: 2
+        action: "Use blended distribution (see below) if available"
+      - step: 3
+        action: "Fall back through fallback_chain if sample insufficient"
+      - step: 4
+        action: "If all fallbacks fail, use need_graph.yaml base_weight defaults"
+    integration_method: "inject as initial need weights into CognitiveResolver"
+    cold_start_confidence_multiplier: 0.7
+    description_zh_detail: "冷启动分布的置信度乘以 0.7，因为群体分布不反映个体偏好"
+    description_en_detail: "Cold-start distribution confidence multiplied by 0.7 since population distribution doesn't reflect individual preferences"
+
+  # ── 分布类型 ──
+  distribution_types:
+    primary_distribution:
+      description_zh: "直接从情绪→需求映射计算的需求权重"
+      description_en: "Direct need weights from emotion→need mapping"
+      computation: "COUNT outcomes grouped by need_type for sessions matching composite_key"
+      source_signals:
+        - "emotion_hierarchy → cognitive attributes → need inference"
+        - "ActionSession outcome → need satisfaction evidence"
+
+    outcome_weighted_distribution:
+      description_zh: "按历史结果成功率调整的需求权重"
+      description_en: "Need weights adjusted by historical outcome success rates"
+      computation: "For each need_type, weight = base_count * avg_success_rate"
+      adjustment_factor: "outcome_benchmark.success_rate for matching (emotion, scene, city)"
+      risk_zh: "纯结果加权可能过度拟合历史数据，降低推荐多样性"
+      risk_en: "Pure outcome weighting may overfit to historical data and reduce recommendation diversity"
+
+    blended_distribution:
+      description_zh: "混合分布 — 70% 基础 + 30% 结果加权"
+      description_en: "Blended distribution — 70% primary + 30% outcome_weighted"
+      formula: "0.7 * primary_distribution + 0.3 * outcome_weighted_distribution"
+      normalization: "Renormalize to sum=1.0 after blending"
+      reason_zh: "70/30 混合防止过度拟合历史结果，保留探索空间"
+      reason_en: "70/30 blend prevents over-fitting to past outcomes while preserving exploration space"
+      default_for: "cold_start_integration, recommendation_scoring"
+
+  # ── 使用示例 ──
+  examples:
+    - context: "北京 + 早晨 + 工作日 + 压力"
+      composite_key: "(beijing, morning, weekday, stress)"
+      primary_distribution:
+        recovery: 0.55
+        exploration: 0.15
+        connection: 0.10
+        release: 0.20
+      outcome_weighted_distribution:
+        recovery: 0.50
+        exploration: 0.20
+        connection: 0.10
+        release: 0.20
+      blended_distribution:
+        recovery: 0.54
+        exploration: 0.17
+        connection: 0.10
+        release: 0.20
+      sample_size: 245
+      confidence: 0.91
+      interpretation_zh: "北京早晨感到压力的人，超过一半的需求指向恢复，其次是释放和探索"
+      interpretation_en: "Beijing morning stressed users have >50% need toward recovery, followed by release and exploration"
+
+    - context: "上海 + 晚上 + 周末 + 孤独"
+      composite_key: "(shanghai, evening, weekend, loneliness)"
+      primary_distribution:
+        recovery: 0.10
+        exploration: 0.20
+        connection: 0.50
+        release: 0.20
+      sample_size: 87
+      confidence: 0.58
+      interpretation_zh: "上海周末晚上感到孤独的人，一半需求指向社交连接"
+      interpretation_en: "Shanghai weekend evening lonely users have 50% need toward social connection"
+
+# ============================================================================
+# Section 8.3: Behavioral Archetype Discovery Specification
+# 行为原型发现规范
+# ============================================================================
+# 定义如何从跨用户聚类中发现行为原型：
+# - 聚类输入: 用户行为签名（30 天聚合）
+# - 原型生命周期: 发现 → 验证 → 活跃 → 废弃
+# - 原型使用: 用户匹配 → 推荐加分 → 解释性引用
+# ============================================================================
+
+archetype_discovery:
+  schema_version: "archetype_discovery_v1"
+
+  # ── 聚类输入 ──
+  clustering_input:
+    description_zh: "每个用户的行为签名 — 30 天的情绪→行动→结果模式聚合"
+    description_en: "Per-user behavioral signature — 30-day aggregate of emotion→action→outcome patterns"
+    structure:
+      user_behavioral_signature:
+        emotion_distribution:
+          type: "jsonb"
+          description_zh: "各情绪出现频率（归一化）"
+          description_en: "Normalized frequency of each emotion"
+          example:
+            fatigue: 0.35
+            stress: 0.25
+            boredom: 0.20
+            loneliness: 0.10
+            restlessness: 0.10
+
+        scene_affinity:
+          type: "jsonb"
+          description_zh: "对各类场景的亲和度（基于访问频率和结果）"
+          description_en: "Affinity to scene types (based on visit frequency and outcomes)"
+          example:
+            quiet_cafe: 0.40
+            outdoor_park: 0.25
+            bookshop: 0.20
+            community_space: 0.15
+
+        need_profile:
+          type: "jsonb"
+          description_zh: "需求分布（从情绪分布推导）"
+          description_en: "Need distribution (derived from emotion distribution)"
+          example:
+            recovery: 0.45
+            exploration: 0.20
+            connection: 0.15
+            release: 0.20
+
+        outcome_pattern:
+          type: "jsonb"
+          description_zh: "结果模式分布"
+          description_en: "Outcome pattern distribution"
+          example:
+            positive_rate: 0.65
+            avg_emotion_delta: 0.18
+            behavioral_completion_rate: 0.40
+
+        behavioral_dimensions:
+          type: "jsonb"
+          description_zh: "行为维度特征"
+          description_en: "Behavioral dimension characteristics"
+          source: "reuses archetype taxonomy dimensions"
+          example:
+            outdoor_affinity: 0.75
+            social_preference: 0.30
+            physical_demand_tolerance: 0.60
+            decision_comfort: 0.45
+            stimulation_seeking: 0.55
+
+    derivation_source:
+      - "UserBehaviorState.recent_patterns (30-day rolling)"
+      - "ActionSession outcomes (30-day rolling)"
+      - "OutcomeEvaluation aggregated signals"
+    privacy_note_zh: "行为签名在聚类前从匿名队列中提取，不包含用户标识"
+    privacy_note_en: "Behavioral signatures are extracted from anonymized cohorts before clustering; no user identifiers"
+
+  # ── 聚类算法要求 ──
+  clustering_algorithm_requirements:
+    description_zh: "聚类算法必须满足的质量和约束要求"
+    description_en: "Quality and constraint requirements for clustering algorithm"
+    requirements:
+      - id: mixed_type_handling
+        description_zh: "必须处理混合数据类型（分类情绪 + 连续强度 + 分类结果）"
+        description_en: "Must handle mixed data types (categorical emotions + continuous intensity + categorical outcomes)"
+        approach_suggestion: "Gower distance or k-prototypes clustering"
+
+      - id: minimum_cluster_size
+        value: 20
+        unit: "users"
+        description_zh: "每个聚类至少包含 20 个独立用户"
+        description_en: "Each cluster must contain at least 20 unique users"
+        enforcement: "post-clustering merge of under-sized clusters"
+
+      - id: silhouette_score
+        threshold: 0.4
+        description_zh: "轮廓系数阈值 ≥ 0.4（中等聚类质量）"
+        description_en: "Silhouette score threshold ≥ 0.4 (moderate cluster quality)"
+        quality_levels:
+          - range: [0.0, 0.3]
+            label: "poor"
+            action: "reject_clustering"
+          - range: [0.3, 0.4]
+            label: "marginal"
+            action: "flag_for_review"
+          - range: [0.4, 0.6]
+            label: "moderate"
+            action: "accept"
+          - range: [0.6, 0.8]
+            label: "strong"
+            action: "accept"
+          - range: [0.8, 1.0]
+            label: "excellent"
+            action: "accept"
+
+      - id: cluster_count_range
+        min: 4
+        max: 18
+        description_zh: "聚类数量不超过现有原型体系的上限（6 orientations × 3 clusters = 18）"
+        description_en: "Cluster count must not exceed archetype taxonomy upper bound (6 × 3 = 18)"
+        alignment_zh: "聚类结果应与现有 taxonomy_orientations 对齐"
+        alignment_en: "Clustering results should align with existing taxonomy_orientations"
+
+  # ── 原型签名 ──
+  archetype_signature:
+    description_zh: "定义原型的特征签名 — 描述该原型用户群的典型模式"
+    description_en: "Defines the archetype's characteristic signature — describes the typical patterns of that user group"
+    structure:
+      archetype_id:
+        type: "string"
+        format: "snake_case"
+        example: "stress_walker"
+      name_zh:
+        type: "string"
+        example: "压力散步者"
+      name_en:
+        type: "string"
+        example: "Stress Walker"
+      description_zh:
+        type: "string"
+        example: "感到压力时倾向于户外散步，对体力消耗有一定容忍度，效果通常不错"
+      orientation:
+        type: "string"
+        source: "taxonomy_orientations_v1"
+        values: ["recovery_oriented", "stimulation_seeking", "grounding", "movement", "social_connection", "solitude"]
+      cluster:
+        type: "string"
+        source: "taxonomy_clusters_v1"
+        example: "grounding_movement"
+      dominant_patterns:
+        type: "list[dict]"
+        description_zh: "定义此原型的关键模式列表"
+        description_en: "List of dominant patterns that define the archetype"
+        structure:
+          - dimension: "string"
+            threshold: "float"
+            direction: "above | below"
+            description_zh: "string"
+        example:
+          - dimension: "outdoor_affinity"
+            threshold: 0.8
+            direction: "above"
+            description_zh: "高户外亲和度"
+          - dimension: "physical_demand_tolerance"
+            threshold: 0.6
+            direction: "above"
+            description_zh: "中等以上体力消耗容忍度"
+          - dimension: "outcome_positive_rate"
+            threshold: 0.7
+            direction: "above"
+            description_zh: "积极结果率超过 70%"
+
+    examples:
+      - archetype_id: "stress_walker"
+        name_zh: "压力散步者"
+        name_en: "Stress Walker"
+        orientation: "grounding"
+        cluster: "grounding_movement"
+        dominant_patterns:
+          - dimension: "outdoor_affinity"
+            threshold: 0.8
+            direction: "above"
+            description_zh: "感到压力时户外亲和度极高"
+          - dimension: "physical_demand_tolerance"
+            threshold: 0.6
+            direction: "above"
+            description_zh: "对体力消耗有一定容忍度"
+          - dimension: "outcome_positive_rate"
+            threshold: 0.7
+            direction: "above"
+            description_zh: "积极结果率超过 70%"
+
+      - archetype_id: "cafe_recoverer"
+        name_zh: "咖啡恢复者"
+        name_en: "Cafe Recoverer"
+        orientation: "recovery_oriented"
+        cluster: "restorative_low_stim"
+        dominant_patterns:
+          - dimension: "quiet_scene_affinity"
+            threshold: 0.7
+            direction: "above"
+            description_zh: "疲劳时强烈偏好安静场景"
+          - dimension: "social_preference"
+            threshold: 0.3
+            direction: "below"
+            description_zh: "回避社交压力"
+          - dimension: "decision_comfort"
+            threshold: 0.3
+            direction: "below"
+            description_zh: "低决策容忍度"
+
+      - archetype_id: "social_explorer"
+        name_zh: "社交探索者"
+        name_en: "Social Explorer"
+        orientation: "social_connection"
+        cluster: "social_active"
+        dominant_patterns:
+          - dimension: "social_preference"
+            threshold: 0.7
+            direction: "above"
+            description_zh: "高社交偏好"
+          - dimension: "exploration_affinity"
+            threshold: 0.6
+            direction: "above"
+            description_zh: "中等以上探索欲望"
+          - dimension: "stimulation_seeking"
+            threshold: 0.6
+            direction: "above"
+            description_zh: "偏好中等以上刺激"
+
+  # ── 原型生命周期 ──
+  archetype_lifecycle:
+    description_zh: "原型从发现到废弃的完整生命周期"
+    description_en: "Complete archetype lifecycle from discovery to deprecation"
+
+    states:
+      - state: "candidate"
+        label_zh: "候选"
+        entry_condition: "Clustering algorithm identifies a new candidate cluster"
+        requirements:
+          silhouette_score: "≥ 0.4"
+          min_users: 20
+        visibility: "internal_only"
+        description_zh: "聚类发现的新候选原型，不参与推荐评分"
+        description_en: "New candidate from clustering, not used in recommendation scoring"
+
+      - state: "validation"
+        label_zh: "验证中"
+        entry_condition: "candidate passes initial quality checks"
+        requirements:
+          matching_users: "≥ 50 users matching at ≥ 0.7 affinity"
+          outcome_quality: "≥ population baseline positive rate"
+          duration: "≥ 2 consecutive weekly recomputations"
+        validation_checks:
+          - "是否与现有原型有实质差异（余弦相似度 < 0.8）"
+          - "是否在 explainability 中有意义"
+          - "是否满足隐私要求（no individual data in signature）"
+        visibility: "internal_only"
+
+      - state: "active"
+        label_zh: "活跃"
+        entry_condition: "validation passed"
+        requirements:
+          matching_users: "≥ 50"
+          quality_ongoing: "outcome quality ≥ baseline"
+        visibility: "used_in_recommendation_scoring"
+        description_zh: "活跃原型用于推荐评分和解释性引用"
+        description_en: "Active archetypes are used in recommendation scoring and explainability citations"
+
+      - state: "deprecated"
+        label_zh: "已废弃"
+        entry_condition: "< 20 matching users for 90 consecutive days"
+        visibility: "removed_from_scoring"
+        retention: "preserved for historical analysis for 180 days"
+        description_zh: "匹配用户持续低于 20 人超过 90 天后废弃"
+        description_en: "Deprecated when <20 matching users for 90 consecutive days"
+
+    lifecycle_transitions:
+      - from: "candidate"
+        to: "validation"
+        trigger: "quality_checks_pass"
+        automatic: true
+      - from: "validation"
+        to: "active"
+        trigger: "validation_requirements_met"
+        automatic: true
+      - from: "active"
+        to: "deprecated"
+        trigger: "matching_users < 20 for 90 days"
+        automatic: true
+      - from: "deprecated"
+        to: "candidate"
+        trigger: "manual re-evaluation"
+        automatic: false
+
+  # ── 原型使用 ──
+  archetype_usage:
+    description_zh: "原型在推荐系统中的使用方式"
+    description_en: "How archetypes are used in the recommendation system"
+
+    returning_user_matching:
+      description_zh: "匹配回归用户的行为模式与活跃原型"
+      description_en: "Compare returning user's recent patterns against active archetypes"
+      method: "cosine similarity between user's behavioral_signature and archetype's dominant_patterns"
+      threshold: 0.7
+      computation: "For each active archetype, compute affinity score against user's 30-day signature"
+
+    scoring_boost:
+      description_zh: "用户匹配原型时，提升该原型偏好的场景评分"
+      description_en: "If user matches archetype at ≥0.7, boost scenes favored by that archetype"
+      boost_formula: "base_score * (1 + 0.15 * affinity_score)"
+      max_boost: 0.30
+      description_zh_detail: "affinity 每 0.1 超过 0.7 阈值，增加 1.5% 评分加成，最大加成 30%"
+      description_en_detail: "Each 0.1 affinity above 0.7 threshold adds 1.5% scoring boost, max 30%"
+
+    explanation_integration:
+      description_zh: "为推荐提供群体参照解释"
+      description_en: "Provide population reference explanation for recommendations"
+      template_zh: "和你习惯类似的人通常会{archetype.typical_behavior}"
+      template_en: "People with similar habits typically {archetype.typical_behavior}"
+      example_zh: "和你习惯类似的人感到压力时通常会选择去公园散步，78% 的人情绪有所改善"
+      example_en: "People with similar habits typically go for a park walk when stressed — 78% report emotional improvement"
+
+    cross_archetype_blending:
+      description_zh: "用户可能同时匹配多个原型，需要混合"
+      description_en: "Users may match multiple archetypes simultaneously; blending required"
+      method: "weighted average of matched archetype boosts, weighted by affinity scores"
+      max_archetypes: 3
+      description_zh_detail: "最多使用 3 个最匹配的原型进行加权混合"
+      description_en_detail: "Use top 3 matched archetypes for weighted blending"
+
+  # ── 隐私保障 ──
+  privacy_guarantees:
+    description_zh: "原型发现和使用的隐私保障"
+    description_en: "Privacy guarantees for archetype discovery and usage"
+    rules:
+      - rule: "archetypes_contain_only_aggregated_signatures"
+        description_zh: "原型仅包含聚合模式签名，不含任何个体数据"
+        description_en: "Archetypes contain only aggregated pattern signatures, no individual data"
+      - rule: "no_reverse_matching"
+        description_zh: "不得从原型反向查找用户"
+        description_en: "No reverse lookup from archetype to individual users"
+      - rule: "signatures_are_statistical"
+        description_zh: "原型签名是统计分布，不包含个体行为轨迹"
+        description_en: "Archetype signatures are statistical distributions, not individual trajectories"
+      - rule: "matching_is_onesided"
+        description_zh: "用户匹配原型是单向的 — 系统知道用户像谁，但原型不知道"
+        description_en: "User-to-archetype matching is one-directional — system knows user similarity, archetype doesn't"
+
+# ============================================================================
+# Section 8.4: Population Outcome Benchmark Schema
+# 群体结果基准模式
+# ============================================================================
+# 定义群体级别的结果基准，用于：
+# - 推荐解释性引用（"78% 的人情绪改善"）
+# - 质量信号（高基准分数的推荐获得加分）
+# - 冷启动默认预期
+# ============================================================================
+
+outcome_benchmark:
+  schema_version: "outcome_benchmark_v1"
+
+  # ── 复合键 ──
+  composite_key:
+    description_zh: "结果基准的查询键"
+    description_en: "Query key for outcome benchmarks"
+    fields:
+      - field: emotion_tag
+        type: "string"
+        source: "emotion_hierarchy.yaml — base_emotion.id"
+        example: "fatigue"
+
+      - field: scene_type
+        type: "string"
+        source: "Place.scene_tags"
+        example: "quiet_cafe"
+
+      - field: city_id
+        type: "integer"
+        source: "Place → City"
+        example: 1
+
+      - field: time_bucket
+        type: "string"
+        values: ["morning", "afternoon", "evening", "night"]
+    example_key: "(fatigue, quiet_cafe, beijing, evening)"
+
+  # ── 基准字段 ──
+  fields:
+    positive_rate:
+      type: "float"
+      range: [0.0, 1.0]
+      description_zh: "此 (情绪, 场景, 城市, 时段) 组合的积极结果比例"
+      description_en: "Proportion of positive outcomes for this (emotion, scene, city, time) combination"
+      formula: "positive_outcomes / total_outcomes"
+      smoothing: "Laplace smoothing with alpha=1"
+
+    avg_emotion_delta:
+      type: "float"
+      range: [-1.0, 1.0]
+      description_zh: "平均情绪变化量（正值表示改善）"
+      description_en: "Average emotion delta (positive = improvement)"
+      formula: "AVG(emotion_delta) FROM outcome_evaluations WHERE matching key"
+
+    avg_behavioral_completion_rate:
+      type: "float"
+      range: [0.0, 1.0]
+      description_zh: "平均行为完成率"
+      description_en: "Average behavioral completion rate"
+      formula: "AVG(behavioral_completion) FROM action_sessions WHERE matching key"
+
+    sample_size:
+      type: "integer"
+      description_zh: "此基准单元的独立结果数"
+      description_en: "Number of unique outcomes in this benchmark cell"
+
+    confidence:
+      type: "float"
+      formula: "1 - e^(-0.01 * sample_size)"
+      source: "reuse from aggregation_methods.confidence"
+
+  # ── 最小样本量 ──
+  minimum_sample:
+    value: 30
+    description_zh: "每个基准单元至少 30 个结果；不足时使用 fallback"
+    description_en: "Minimum 30 outcomes per benchmark cell; use fallback when insufficient"
+
+  # ── 基准粒度与降级策略 ──
+  benchmark_granularity:
+    description_zh: "基准的查询粒度和降级（fallback）策略"
+    description_en: "Benchmark query granularity and fallback strategy"
+    levels:
+      - level: "primary"
+        key: "(emotion_tag, scene_type, city_id, time_bucket)"
+        label_zh: "最具体"
+        label_en: "Most specific"
+        description_zh: "精确匹配情绪、场景、城市、时段"
+        description_en: "Exact match on emotion, scene, city, time"
+        min_sample: 30
+
+      - level: "fallback_1"
+        key: "(emotion_tag, scene_type)"
+        label_zh: "城市无关"
+        label_en: "City-agnostic"
+        description_zh: "去掉城市维度，跨城市聚合"
+        description_en: "Drop city dimension, aggregate across cities"
+        min_sample: 30
+        trigger: "primary has < 30 outcomes"
+
+      - level: "fallback_2"
+        key: "(base_emotion_tag, scene_group)"
+        label_zh: "最通用"
+        label_en: "Most general"
+        description_zh: "使用基础情绪和场景分组，始终有数据"
+        description_en: "Use base emotion and scene group — always has data"
+        scene_group_mapping:
+          quiet_indoor: ["quiet_cafe", "bookshop", "library", "museum"]
+          outdoor_nature: ["outdoor_park", "garden", "riverside", "nature_trail"]
+          social_space: ["community_cafe", "market", "food_street", "coworking"]
+          active_outdoor: ["sports_park", "gym", "hiking_trail", "cycling_path"]
+          cultural: ["gallery", "theater", "temple", "historical_site"]
+        min_sample: 1
+        trigger: "fallback_1 has < 30 outcomes"
+        description_zh_detail: "fallback_2 几乎总是有足够数据，作为最终保障"
+        description_en_detail: "fallback_2 almost always has sufficient data as ultimate safety net"
+
+  # ── 基准使用场景 ──
+  benchmark_usage:
+    description_zh: "基准在推荐系统中的使用场景"
+    description_en: "Usage scenarios for benchmarks in the recommendation system"
+
+    explainability_citation:
+      description_zh: "在推荐解释中引用群体基准数据"
+      description_en: "Cite population benchmark data in recommendation explanations"
+      template_zh: "在{city_name}，和你一样感到{emotion_label}的人去{scene_label}后，{positive_rate}%的情绪有所改善"
+      template_en: "In {city_name}, {positive_rate}% of people who felt {emotion_label} and went to {scene_label} reported emotional improvement"
+      example_zh: "在北京，和你一样感到疲惫的人去安静咖啡馆后，78%的情绪有所改善"
+      example_en: "In Beijing, 78% of people who felt fatigue and went to a quiet cafe reported emotional improvement"
+      rules:
+        - "only cite when confidence ≥ 0.5"
+        - "use fallback_1 or fallback_2 granularity when primary lacks data"
+        - "never cite exact user counts; only percentages"
+
+    quality_signal:
+      description_zh: "高基准分数的推荐获得评分加成"
+      description_en: "Recommendations with high benchmark scores get scoring boost"
+      boost_formula: "base_score * (1 + 0.20 * (positive_rate - 0.5))"
+      description_zh_detail: "当 positive_rate > 50% 时，每多 10% 增加 2% 评分加成"
+      description_en_detail: "When positive_rate > 50%, each additional 10% adds 2% scoring boost"
+      cap: 0.25
+      description_zh_cap: "基准加成最大不超过 25%"
+      description_en_cap: "Benchmark boost capped at 25%"
+
+    cold_start_default:
+      description_zh: "新用户使用群体基准作为结果预期"
+      description_en: "For new users, use population benchmark as outcome expectation"
+      trigger_condition: "User has no outcome evaluation history"
+      method: "Inject benchmark's avg_emotion_delta as expected outcome into recommendation context"
+      confidence_multiplier: 0.7
+      description_zh_detail: "冷启动用户的基准预期置信度乘以 0.7"
+      description_en_detail: "Cold-start user benchmark expectation confidence multiplied by 0.7"
+
+  # ── 基准刷新 ──
+  benchmark_refresh:
+    description_zh: "基准数据的刷新策略"
+    description_en: "Refresh strategy for benchmark data"
+    frequency: "weekly"
+    window: "30_day_rolling"
+    description_detail_zh: "每周从过去 30 天的滚动窗口重新计算所有基准"
+    description_detail_en: "Benchmarks recomputed weekly from 30-day rolling window"
+    stale_threshold: "45_days"
+    stale_action: "mark_as_low_confidence"
+
+  # ── 使用示例 ──
+  examples:
+    - composite_key: "(fatigue, quiet_cafe, beijing, evening)"
+      positive_rate: 0.78
+      avg_emotion_delta: 0.32
+      avg_behavioral_completion_rate: 0.45
+      sample_size: 245
+      confidence: 0.91
+      citation_zh: "在北京，和你一样感到疲惫的人去安静咖啡馆后，78%的情绪有所改善"
+      citation_en: "In Beijing, 78% of people who felt fatigue and went to a quiet cafe reported emotional improvement"
+
+    - composite_key: "(work_stress, outdoor_park, shanghai, afternoon)"
+      positive_rate: 0.82
+      avg_emotion_delta: 0.38
+      avg_behavioral_completion_rate: 0.52
+      sample_size: 178
+      confidence: 0.83
+      citation_zh: "在上海，感到工作压力的人下午去公园散步后，82%的情绪有所改善"
+      citation_en: "In Shanghai, 82% of people who felt work stress and walked in a park in the afternoon reported emotional improvement"
+
+    - composite_key: "(loneliness, community_cafe, guangzhou, evening)"
+      positive_rate: 0.65
+      avg_emotion_delta: 0.22
+      avg_behavioral_completion_rate: 0.38
+      sample_size: 92
+      confidence: 0.60
+      citation_zh: "在广州，感到孤独的人晚上到社区咖啡馆后，65%的情绪有所改善"
+      citation_en: "In Guangzhou, 65% of people who felt loneliness and visited a community cafe in the evening reported emotional improvement"
+
+# ============================================================================
+# Cross-cutting Concerns
+# 跨切面关注点
+# ============================================================================
+
+privacy_architecture:
+  description_zh: "全系统隐私保障架构"
+  description_en: "System-wide privacy guarantee architecture"
+  principles:
+    - id: no_individual_data_in_aggregation
+      description_zh: "任何聚合输出中不得包含个体数据"
+      description_en: "No individual data in any aggregation output"
+      enforcement: "pre-aggregation stripping + post-aggregation audit"
+
+    - id: k_anonymity
+      description_zh: "所有输出单元至少对应 k=50 个独立用户"
+      description_en: "Every output cell corresponds to at least k=50 unique users"
+      enforcement: "minimum_cohort_size gate in all aggregation pipelines"
+
+    - id: differential_privacy_ready
+      description_zh: "架构支持未来引入差分隐私噪声注入"
+      description_en: "Architecture supports future differential privacy noise injection"
+      status: "预留接口，P3 阶段实现"
+      status_en: "Interface reserved, implemented in P3 phase"
+
+    - id: audit_trail
+      description_zh: "所有聚合操作记录审计日志（不含用户数据）"
+      description_en: "All aggregation operations logged for audit (excluding user data)"
+      log_fields: ["aggregation_type", "cohort_size", "timestamp", "output_dimensions", "confidence"]
+
+data_pipeline_overview:
+  description_zh: "聚合数据流水线概览"
+  description_en: "Aggregation data pipeline overview"
+  pipeline:
+    - stage: "data_extraction"
+      source: "UserBehaviorState + ActionSession + OutcomeEvaluation"
+      privacy: "user_id stripped, replaced with anonymous cohort_id"
+
+    - stage: "cohort_assignment"
+      method: "group by (city_id, time_bucket, day_type, behavioral_level)"
+      filter: "cohort_size >= 50"
+
+    - stage: "pattern_signature_extraction"
+      method: "extract (emotion_tag, intensity_range, need_type, scene_type, outcome_class) per session"
+      output: "anonymized pattern signatures"
+
+    - stage: "aggregation"
+      methods: ["frequency_count", "success_rate", "confidence"]
+      output: "population_need_distribution + outcome_benchmark"
+
+    - stage: "archetype_discovery"
+      method: "cluster user_behavioral_signatures"
+      output: "archetype candidates"
+
+    - stage: "lifecycle_management"
+      method: "validate, activate, deprecate archetypes"
+      output: "active archetypes for recommendation scoring"
+
+    - stage: "output_storage"
+      tables: ["population_need_distribution", "outcome_benchmark", "behavioral_archetype"]
+      refresh: "weekly"
+
+# ============================================================================
+# Validation Rules
+# 验证规则
+# ============================================================================
+
+validation:
+  rules:
+    - id: anonymization_integrity
+      description_zh: "所有聚合输出不得包含 user_id, session_id 或任何直接标识符"
+      description_en: "No aggregated output shall contain user_id, session_id, or any direct identifier"
+      check: "Scan all output fields for identifier patterns"
+      severity: "fatal"
+
+    - id: minimum_sample_enforcement
+      description_zh: "所有聚合单元的样本量不低于设定阈值"
+      description_en: "All aggregation cells meet minimum sample size thresholds"
+      checks:
+        - context: "population_need_distribution"
+          min: 30
+        - context: "outcome_benchmark"
+          min: 30
+        - context: "archetype_cluster"
+          min: 20
+        - context: "cohort"
+          min: 50
+      severity: "fatal"
+
+    - id: confidence_formula_consistency
+      description_zh: "所有置信度计算使用同一公式"
+      description_en: "All confidence computations use the same formula"
+      formula: "1 - e^(-0.01 * n)"
+      check: "Verify all confidence fields match formula given their sample_size"
+      severity: "warning"
+
+    - id: distribution_normalization
+      description_zh: "所有 need_distribution 字段的权重之和为 1.0"
+      description_en: "All need_distribution fields sum to 1.0"
+      tolerance: 0.01
+      severity: "fatal"
+
+    - id: benchmark_granularity_fallback
+      description_zh: "当 primary 基准样本不足时，必须降级到 fallback"
+      description_en: "When primary benchmark has insufficient samples, must fall back"
+      check: "Verify fallback chain is followed when min_sample not met"
+      severity: "warning"
+
+    - id: archetype_lifecycle_consistency
+      description_zh: "原型状态转换必须符合生命周期定义"
+      description_en: "Archetype state transitions must follow lifecycle definition"
+      check: "Verify all archetype state transitions match defined lifecycle_transitions"
+      severity: "warning"
+
+    - id: bilingual_completeness
+      description_zh: "所有模板和解释必须同时提供中英文版本"
+      description_en: "All templates and explanations must have both zh and en versions"
+      check: "Every template_zh must have template_en and vice versa"
+      severity: "warning"

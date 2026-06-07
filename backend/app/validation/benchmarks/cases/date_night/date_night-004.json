@@ -1,0 +1,20 @@
+{
+  "id": "DATE_NIGHT-004",
+  "scene_type": "date_night",
+  "user_input": "和男朋友好久没见面了，想好好聊聊天",
+  "emotion_tag": "yearning",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 200,
+    "duration_minutes": 180,
+    "companions": "couple",
+    "queue_tolerance": "none"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "cafe",
+      "restaurant"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

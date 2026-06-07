@@ -1,0 +1,93 @@
+# Go Now — Archetype Taxonomy: Tier 1 Orientations
+# Emotional orientation categories for archetype governance
+# schema_version: taxonomy_orientations_v1
+
+schema_version: "taxonomy_orientations_v1"
+
+# ============================================================
+# Tier 1: Emotional Orientations
+# ============================================================
+# Each orientation represents a class of emotional states
+# that share a common recommendation direction.
+#
+# Usage: Governance validation, explainability grouping, audit trail.
+# NOT used at runtime for scoring or filtering.
+
+orientations:
+
+  recovery_oriented:
+    name_zh: "恢复导向"
+    description: "Emotional states requiring rest, restoration, low stimulation"
+    applicable_emotions: [fatigue, stress, sadness]
+    applicable_cognitive_states:
+      recovery_need: [high, critical]
+      energy_level: [depleted, low]
+    archetype_count_range: [1, 5]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 5
+      required_recovery_alignment: restoring
+      max_stimulation: moderate
+
+  stimulation_seeking:
+    name_zh: "刺激探索"
+    description: "Emotional states seeking novelty, culture, engagement"
+    applicable_emotions: [boredom, restlessness]
+    applicable_cognitive_states:
+      stimulation_tolerance: [moderate, high]
+      energy_level: [moderate, high, vibrant]
+    archetype_count_range: [1, 5]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 5
+      min_stimulation: moderate
+
+  grounding:
+    name_zh: "接地"
+    description: "Emotional states requiring stability, connection to physical world"
+    applicable_emotions: [anxiety, restlessness, stress]
+    applicable_cognitive_states:
+      recovery_need: [mild, moderate]
+      movement_capacity: [mild, moderate, active]
+    archetype_count_range: [1, 5]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 5
+
+  movement:
+    name_zh: "运动"
+    description: "Emotional states compatible with physical activity"
+    applicable_emotions: [restlessness, boredom]
+    applicable_cognitive_states:
+      energy_level: [moderate, high, vibrant]
+      movement_capacity: [moderate, active]
+    archetype_count_range: [1, 5]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 5
+      min_physical_demand: light
+
+  social_connection:
+    name_zh: "社交连接"
+    description: "Emotional states seeking human connection"
+    applicable_emotions: [loneliness]
+    applicable_cognitive_states:
+      social_tolerance: [moderate, high, craving]
+    archetype_count_range: [1, 5]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 5
+      min_social_pressure: social
+
+  solitude:
+    name_zh: "独处"
+    description: "Emotional states benefiting from alone time"
+    applicable_emotions: [stress, fatigue]
+    applicable_cognitive_states:
+      social_tolerance: [none, minimal]
+      recovery_need: [mild, moderate, high]
+    archetype_count_range: [1, 5]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 5
+      max_social_pressure: low

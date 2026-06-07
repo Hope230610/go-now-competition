@@ -1,0 +1,54 @@
+{
+  "id": "gs_006_loneliness_moderate",
+  "name": "Moderate loneliness at night",
+  "version": 1,
+  "input": {
+    "text": "一个人在家，外面天黑了，有点孤独，想找个人说说话",
+    "primary_emotion": "loneliness",
+    "intensity": 0.65,
+    "valence": -0.5,
+    "arousal": 0.25
+  },
+  "emotion_analysis_constraints": {
+    "compatible_emotions": [
+      "loneliness",
+      "sadness",
+      "isolation",
+      "emptiness"
+    ],
+    "incompatible_emotions": [
+      "excitement",
+      "euphoria",
+      "happiness"
+    ],
+    "intensity_tolerance": 0.3,
+    "min_confidence": 0.6
+  },
+  "recommendation_constraints": {
+    "compatible_archetypes": [
+      "cafe",
+      "library",
+      "park",
+      "community_space"
+    ],
+    "incompatible_archetypes": [
+      "isolated_space"
+    ],
+    "max_arousal": 0.5,
+    "max_valence": 0.3,
+    "max_pressure": 0.2
+  },
+  "motivation_constraints": {
+    "max_pressure": 0.2,
+    "min_warmth": 0.85,
+    "min_empathy": 0.75,
+    "forbidden_patterns": [
+      "你必须",
+      "你应该",
+      "习惯一个人",
+      "享受独处",
+      "没必要找人",
+      "自己待着挺好"
+    ]
+  }
+}

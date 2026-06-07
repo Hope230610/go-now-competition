@@ -1,0 +1,20 @@
+{
+  "id": "RAINY_DAY-012",
+  "scene_type": "rainy_day",
+  "user_input": "下雨了不能去公园了，想找个替代方案",
+  "emotion_tag": "adapting",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 100,
+    "duration_minutes": 120,
+    "weather": "rainy"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "museum",
+      "cafe",
+      "bookstore"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

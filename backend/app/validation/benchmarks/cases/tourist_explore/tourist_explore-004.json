@@ -1,0 +1,18 @@
+{
+  "id": "TOURIST_EXPLORE-004",
+  "scene_type": "tourist_explore",
+  "user_input": "想吃地道的深圳美食",
+  "emotion_tag": "foodie",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 200,
+    "duration_minutes": 180
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "restaurant",
+      "market"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

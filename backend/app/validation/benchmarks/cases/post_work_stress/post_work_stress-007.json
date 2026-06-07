@@ -1,0 +1,20 @@
+{
+  "id": "POST_WORK_STRESS-007",
+  "scene_type": "post_work_stress",
+  "user_input": "项目截止日提前了，焦虑得不行",
+  "emotion_tag": "anxious",
+  "difficulty": "hard",
+  "constraints": {
+    "budget_yuan": 80,
+    "duration_minutes": 60,
+    "companions": "solo",
+    "walking_preference": "minimal"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "cafe",
+      "park"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

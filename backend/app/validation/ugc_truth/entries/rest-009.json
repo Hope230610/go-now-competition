@@ -1,0 +1,19 @@
+{
+  "poi_id": "rest-009",
+  "poi_name": "网红奶茶店",
+  "poi_category": "restaurant",
+  "reviews": [
+    "排队排了40分钟",
+    "味道一般",
+    "包装好看",
+    "不会再来了"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.2,
+    "crowd_score": 0.85,
+    "wait_risk": 0.9,
+    "solo_friendly": 0.3,
+    "date_friendly": 0.35,
+    "recovery_value": 0.15
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "DATE_NIGHT-009",
+  "scene_type": "date_night",
+  "user_input": "想和男朋友一起做点有趣的事",
+  "emotion_tag": "playful",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 300,
+    "duration_minutes": 240,
+    "companions": "couple"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park",
+      "restaurant"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

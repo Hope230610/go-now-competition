@@ -1,0 +1,19 @@
+{
+  "id": "SOLO_RELAX-017",
+  "scene_type": "solo_relax",
+  "user_input": "想一个人逛逛花市",
+  "emotion_tag": "cheerful",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 100,
+    "duration_minutes": 90,
+    "companions": "solo"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "market",
+      "park"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

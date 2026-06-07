@@ -1,0 +1,19 @@
+{
+  "poi_id": "cafe-007",
+  "poi_name": "江景咖啡厅",
+  "poi_category": "cafe",
+  "reviews": [
+    "可以看到江景，很放松",
+    "适合约会",
+    "价格偏高",
+    "下午人比较少"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.6,
+    "crowd_score": 0.45,
+    "wait_risk": 0.35,
+    "solo_friendly": 0.55,
+    "date_friendly": 0.85,
+    "recovery_value": 0.65
+  }
+}

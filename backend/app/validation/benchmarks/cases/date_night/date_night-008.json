@@ -1,0 +1,23 @@
+{
+  "id": "DATE_NIGHT-008",
+  "scene_type": "date_night",
+  "user_input": "和对象闹了点小矛盾，想找个地方和好",
+  "emotion_tag": "reconciling",
+  "difficulty": "hard",
+  "constraints": {
+    "budget_yuan": 200,
+    "duration_minutes": 150,
+    "companions": "couple",
+    "queue_tolerance": "none"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park",
+      "cafe"
+    ],
+    "forbidden_scene_types": [
+      "bar"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

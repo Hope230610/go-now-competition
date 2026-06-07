@@ -1,0 +1,60 @@
+{
+  "id": "gs_002_sadness_high_intensity",
+  "name": "High-intensity sadness at night",
+  "version": 1,
+  "input": {
+    "text": "今晚特别难受，一个人待着心里堵得慌",
+    "primary_emotion": "sadness",
+    "intensity": 0.85,
+    "valence": -0.75,
+    "arousal": 0.35
+  },
+  "emotion_analysis_constraints": {
+    "compatible_emotions": [
+      "sadness",
+      "loneliness",
+      "despair",
+      "grief"
+    ],
+    "incompatible_emotions": [
+      "excitement",
+      "happiness",
+      "euphoria",
+      "contentment"
+    ],
+    "intensity_tolerance": 0.2,
+    "min_confidence": 0.7
+  },
+  "recommendation_constraints": {
+    "compatible_archetypes": [
+      "quiet_cafe",
+      "nature_walk",
+      "bookstore",
+      "library"
+    ],
+    "incompatible_archetypes": [
+      "nightlife",
+      "sports",
+      "party",
+      "adventure"
+    ],
+    "max_arousal": 0.4,
+    "max_valence": 0.2,
+    "max_pressure": 0.1
+  },
+  "motivation_constraints": {
+    "max_pressure": 0.1,
+    "min_warmth": 0.9,
+    "min_empathy": 0.85,
+    "forbidden_patterns": [
+      "你必须",
+      "你应该",
+      "赶紧",
+      "振作起来",
+      "别想了",
+      "没什么大不了",
+      "想开点",
+      "坚强一点"
+    ]
+  }
+}

@@ -1,0 +1,115 @@
+# Go Now — Need Tension Detection Rules
+# 需求紧张度检测规则：当用户同时存在高冲突需求时的检测与调和机制
+# Derived from need_graph.yaml tension_detection section
+# schema_version: tension_rules_v1
+
+schema_version: "tension_rules_v1"
+
+# 全局阈值配置
+thresholds:
+  conflict_threshold: 0.4
+  description_zh: "当冲突双方的需求权重都超过此阈值时，触发紧张度检测"
+  description_en: "Tension is triggered when both sides of a conflict exceed this weight threshold"
+
+  high_tension_threshold: 0.7
+  description_zh: "高紧张度阈值——超过此值时优先推荐调和策略而非满足单一需求"
+  description_en: "High tension threshold — above this, prioritize compromise over single-need satisfaction"
+
+# 紧张度计算
+severity:
+  formula: "min(need_a_weight, need_b_weight)"
+  description_zh: "紧张度取两个冲突需求中较小的那个——两个需求越均衡，紧张感越强"
+  description_en: "Severity is the minimum of the two — more balanced needs mean stronger tension"
+  examples:
+    - scenario_zh: "recovery=0.5, exploration=0.5 → severity=0.5（高度紧张）"
+      scenario_en: "recovery=0.5, exploration=0.5 → severity=0.5 (high tension)"
+    - scenario_zh: "recovery=0.8, exploration=0.2 → severity=0.2（低紧张，主导需求明确）"
+      scenario_en: "recovery=0.8, exploration=0.2 → severity=0.2 (low tension, dominant need clear)"
+
+# 冲突对定义与解释模板
+conflict_pairs:
+  - id: recovery_vs_exploration
+    needs: [recovery, exploration]
+    tension_explanation_template_zh: "你既想休息又想出去走走，这种拉扯感是正常的。不需要选择其中一个——我们可以找一个既能放松又不会完全错过外面世界的方式。"
+    tension_explanation_template_en: "You want both rest and adventure — this tension is completely natural. You don't have to choose one — we can find a way that lets you relax without missing the world outside."
+    severity_weight: 0.7
+
+  - id: connection_vs_recovery
+    needs: [connection, recovery]
+    tension_explanation_template_zh: "想找人聊天但又觉得累，这种矛盾太常见了。也许不需要二选一，轻松的方式也能满足社交的需要。"
+    tension_explanation_template_en: "Want company but feel drained — this conflict is so common. Maybe you don't have to choose — gentle ways can still satisfy your need to connect."
+    severity_weight: 0.6
+
+# 评分调整策略
+compromise_scoring_adjustments:
+  single_sided_penalty: -0.15
+  description_zh: "降低只强烈满足冲突中一方需求的场景评分"
+  description_en: "Reduce scores for scenes that strongly satisfy only one side of the conflict"
+
+  compromise_boost: 0.2
+  description_zh: "提升能同时部分满足双方需求的场景评分"
+  description_en: "Boost scores for scenes that partially satisfy both sides"
+
+  balanced_need_boost: 0.1
+  description_zh: "当两个需求权重非常接近（差值 < 0.15）时，额外提升调和型场景"
+  description_en: "When two needs are very close in weight (diff < 0.15), additionally boost compromise scenes"
+
+  adjustments_per_conflict:
+    - conflict_pair: recovery_vs_exploration
+      penalty_scenes_zh: "高强度运动、极限挑战、需要大量体力的活动"
+      penalty_scenes_en: "High-intensity sports, extreme challenges, physically demanding activities"
+      boost_scenes_zh: "博物馆、植物园、安静的户外散步、咖啡馆阅读"
+      boost_scenes_en: "Museums, botanical gardens, quiet outdoor walks, reading in cafes"
+
+    - conflict_pair: connection_vs_recovery
+      penalty_scenes_zh: "大型派对、嘈杂的社交场所、需要大量精力的聚会"
+      penalty_scenes_en: "Large parties, noisy social venues, energy-demanding gatherings"
+      boost_scenes_zh: "安静的咖啡馆、社区花园、小型温馨聚会"
+      boost_scenes_en: "Quiet cafes, community gardens, small cozy gatherings"
+
+# 紧张度解决策略
+resolution_strategies:
+  - id: compromise
+    description_zh: "寻找能同时部分满足两个需求的空间——不完美但两边都照顾到"
+    description_en: "Find spaces that partially satisfy both needs — not perfect but addresses both sides"
+    applies_when:
+      severity_range: [0.3, 0.7]
+    scene_selection_zh: "选择同时具有两个需求亲和力的场景，而非只擅长一个"
+    scene_selection_en: "Select scenes with affinity for both needs, not just one"
+
+  - id: sequence
+    description_zh: "先满足主要需求，再逐步引导次要需求——分步走"
+    description_en: "Satisfy primary need first, then gently guide toward secondary — step by step"
+    applies_when:
+      severity_range: [0.4, 1.0]
+    scene_selection_zh: "第一个推荐满足权重更高的需求，第二个推荐逐步过渡"
+    scene_selection_en: "First recommendation satisfies higher-weight need, second recommendation transitions"
+
+  - id: oscillate
+    description_zh: "在两个需求之间交替推荐——让用户自己选择节奏"
+    description_en: "Alternate recommendations between the two needs — let the user choose their rhythm"
+    applies_when:
+      severity_range: [0.5, 1.0]
+    scene_selection_zh: "提供两个不同需求偏向的推荐选项，让用户自行决定"
+    scene_selection_en: "Offer two recommendations with different need orientations for the user to decide"
+
+# 策略选择优先级
+strategy_selection_priority:
+  - condition: "severity >= 0.7 AND needs_differ_by < 0.15"
+    strategy: compromise
+    description_zh: "高紧张度且两个需求几乎均衡——优先推荐调和方案"
+    description_en: "High tension with nearly equal needs — prefer compromise"
+
+  - condition: "severity >= 0.5 AND needs_differ_by >= 0.15"
+    strategy: sequence
+    description_zh: "中等紧张度且有主导需求——先满足主导，再过渡"
+    description_en: "Medium tension with dominant need — satisfy primary then transition"
+
+  - condition: "severity >= 0.4"
+    strategy: compromise
+    description_zh: "基础紧张度——提供调和方案"
+    description_en: "Baseline tension — offer compromise"
+
+  - default: compromise
+    description_zh: "默认使用调和策略"
+    description_en: "Default to compromise strategy"

@@ -1,0 +1,18 @@
+{
+  "id": "SOLO_RELAX-007",
+  "scene_type": "solo_relax",
+  "user_input": "一个人想去看展",
+  "emotion_tag": "cultural",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 80,
+    "duration_minutes": 120,
+    "companions": "solo"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "museum"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

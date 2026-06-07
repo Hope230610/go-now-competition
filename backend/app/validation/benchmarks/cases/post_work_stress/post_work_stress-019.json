@@ -1,0 +1,17 @@
+{
+  "id": "POST_WORK_STRESS-019",
+  "scene_type": "post_work_stress",
+  "user_input": "下班了天还亮着，心情还可以，想在外面逛逛",
+  "emotion_tag": "neutral",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 100,
+    "duration_minutes": 120
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park"
+    ],
+    "min_emotion_fit_score": 0.4
+  }
+}

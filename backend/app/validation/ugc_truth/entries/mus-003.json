@@ -1,0 +1,19 @@
+{
+  "poi_id": "mus-003",
+  "poi_name": "科技馆",
+  "poi_category": "museum",
+  "reviews": [
+    "适合带孩子来",
+    "互动展项多",
+    "周末人山人海",
+    "排队时间长"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.2,
+    "crowd_score": 0.85,
+    "wait_risk": 0.75,
+    "solo_friendly": 0.3,
+    "date_friendly": 0.35,
+    "recovery_value": 0.35
+  }
+}

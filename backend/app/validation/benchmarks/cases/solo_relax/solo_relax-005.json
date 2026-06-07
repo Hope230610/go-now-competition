@@ -1,0 +1,18 @@
+{
+  "id": "SOLO_RELAX-005",
+  "scene_type": "solo_relax",
+  "user_input": "想找个书店逛逛，沉浸在书的世界里",
+  "emotion_tag": "curious",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 100,
+    "duration_minutes": 120,
+    "companions": "solo"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "bookstore"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

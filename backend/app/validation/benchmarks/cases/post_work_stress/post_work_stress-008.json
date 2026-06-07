@@ -1,0 +1,17 @@
+{
+  "id": "POST_WORK_STRESS-008",
+  "scene_type": "post_work_stress",
+  "user_input": "今天述职表现不好，感觉很挫败",
+  "emotion_tag": "defeated",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 100,
+    "duration_minutes": 90
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "cafe"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

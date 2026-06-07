@@ -1,0 +1,19 @@
+{
+  "poi_id": "book-005",
+  "poi_name": "独立书店",
+  "poi_category": "bookstore",
+  "reviews": [
+    "选书品味很好",
+    "经常有读书会",
+    "空间不大但很温馨",
+    "适合文艺青年"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.65,
+    "crowd_score": 0.4,
+    "wait_risk": 0.15,
+    "solo_friendly": 0.7,
+    "date_friendly": 0.5,
+    "recovery_value": 0.7
+  }
+}

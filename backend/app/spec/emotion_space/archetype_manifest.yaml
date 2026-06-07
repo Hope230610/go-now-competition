@@ -1,0 +1,20 @@
+# Go Now — Archetype Manifest
+# 原型索引：Shadow Correlator 的共享 ID 契约
+# schema_version: archetype_manifest_v1
+#
+# 这个文件是 Plane A (Operational) 和 Plane B (Interpretive) 之间
+# 唯一的共享契约。它只包含 archetype ID 列表，不包含任何语义信息。
+#
+# Usage:
+#   ShadowCorrelator 在启动时加载此文件，
+#   用于构建 shadow index，确保 sidecar 签名文件的 key 对齐。
+
+schema_version: "archetype_manifest_v1"
+
+archetype_ids:
+  - quiet_cafe
+  - slow_walk
+  - cozy_rest
+  - social_hub
+  - active_outdoor
+  - cultural_exploration

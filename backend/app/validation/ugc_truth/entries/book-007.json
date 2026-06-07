@@ -1,0 +1,19 @@
+{
+  "poi_id": "book-007",
+  "poi_name": "社区图书馆",
+  "poi_category": "bookstore",
+  "reviews": [
+    "免费安静",
+    "适合学习",
+    "座位充足",
+    "空调给力"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.95,
+    "crowd_score": 0.25,
+    "wait_risk": 0.05,
+    "solo_friendly": 0.95,
+    "date_friendly": 0.2,
+    "recovery_value": 0.8
+  }
+}

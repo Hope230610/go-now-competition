@@ -1,0 +1,19 @@
+{
+  "id": "DATE_NIGHT-012",
+  "scene_type": "date_night",
+  "user_input": "想找个安静的地方和对象一起看书",
+  "emotion_tag": "peaceful",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 100,
+    "duration_minutes": 150,
+    "companions": "couple"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "bookstore",
+      "cafe"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

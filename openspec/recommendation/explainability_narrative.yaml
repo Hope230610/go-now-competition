@@ -1,0 +1,780 @@
+# Go Now — Explainability Narrative Templates
+# 可解释性叙事模板：时间线叙事、反事实解释、图路径解释、个性化规则
+# schema_version: explainability_narrative_v1
+
+schema_version: "explainability_narrative_v1"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Task 7.1: 时间线叙事模板
+# Temporal Narrative Templates — 连接过去、现在、未来的叙述结构
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+narrative_structure:
+  # ── 过去上下文：引用相关历史会话及结果 ──
+  past_context:
+    description_zh: "连接用户的历史体验，建立连续感和被理解感"
+    description_en: "Reference past experiences to build continuity and feeling of being understood"
+
+    templates:
+      - id: positive_outcome
+        template_zh: "上周你去了{past_place}后，情绪{past_outcome_verb}"
+        template_en: "After you visited {past_place} last week, your mood {past_outcome_verb}"
+        variables:
+          past_place:
+            type: string
+            source: historical_session.recommended_place_name
+          past_outcome_verb:
+            type: enum
+            values:
+              - "好转了"
+              - "没有明显变化"
+              - "变得更差了"
+            mapping:
+              positive: "好转了"
+              neutral: "没有明显变化"
+              negative: "变得更差了"
+            source: historical_session.outcome_valence_direction
+
+      - id: positive_outcome_with_days
+        template_zh: "{days_ago}天前去了{past_place}，之后感觉{past_outcome_verb}，这次可以试试类似的方式"
+        template_en: "You went to {past_place} {days_ago} days ago and felt {past_outcome_verb} — a similar approach might work again"
+        variables:
+          days_ago:
+            type: integer
+            source: "date_diff(current_date, historical_session.created_at)"
+          past_place:
+            type: string
+            source: historical_session.recommended_place_name
+          past_outcome_verb:
+            type: enum
+            values: ["好转了", "放松了不少", "心情变好了"]
+
+      - id: trend_acknowledgment
+        template_zh: "最近几次出门后你的心情都有好转，这说明你正在找到适合自己的方式"
+        template_en: "Your mood has improved after your recent outings — you're finding what works for you"
+        condition: "consecutive_positive_outcomes >= 3"
+
+      - id: returning_pattern
+        template_zh: "你之前在类似情绪下选择了{past_place}，那次体验{past_outcome_verb}"
+        template_en: "You chose {past_place} during a similar mood before, and that experience {past_outcome_verb}"
+        variables:
+          past_place:
+            type: string
+            source: historical_session.recommended_place_name
+          past_outcome_verb:
+            type: enum
+            values: ["还不错", "挺好的", "帮助很大"]
+
+    inclusion_criteria:
+      description_zh: "只在满足条件时引用历史，不捏造"
+      description_en: "Only include past references when criteria are met — never fabricate"
+      rules:
+        - id: positive_outcome_required
+          description_zh: "历史结果必须是正面的才引用"
+          description_en: "Only reference past if outcome was positive"
+          condition: "historical_session.outcome_valence > 0.2"
+
+        - id: recency_window
+          description_zh: "只引用14天内的历史"
+          description_en: "Only reference sessions within 14 days"
+          condition: "date_diff(current_date, historical_session.created_at) <= 14"
+          max_lookback_days: 14
+
+        - id: minimum_sessions
+          description_zh: "至少有3个历史会话才启用跨会话叙事"
+          description_en: "Require >= 3 sessions before enabling cross-session narrative"
+          condition: "user_session_count >= 3"
+
+    fallback:
+      description_zh: "如果没有符合条件的历史，完全省略 past_context 部分——不编造"
+      description_en: "If no qualifying history exists, omit past_context entirely — never fabricate"
+      behavior: "omit_section"
+
+  # ── 当前解读：理解当前情绪状态 ──
+  present_interpretation:
+    description_zh: "用温暖、克制的方式描述用户当前状态"
+    description_en: "Describe the user's current state in a warm, restrained tone"
+
+    templates:
+      - id: full_interpretation
+        template_zh: "你现在看起来{emotion_zh}，{intensity_descriptor}，需要{need_zh}"
+        template_en: "You seem {emotion_zh} right now, {intensity_descriptor} so — you might need {need_zh}"
+        variables:
+          emotion_zh:
+            type: string
+            source: emotion_analysis.primary_emotion_zh
+          intensity_descriptor:
+            type: enum
+            source: "intensity_descriptor_mapping(emotion_analysis.intensity)"
+          need_zh:
+            type: string
+            source: cognitive_resolution.need_zh
+
+      - id: brief_interpretation
+        template_zh: "你现在{emotion_zh}，{need_zh}可能对你有帮助"
+        template_en: "You're feeling {emotion_zh} — {need_zh} might help"
+        variables:
+          emotion_zh:
+            type: string
+            source: emotion_analysis.primary_emotion_zh
+          need_zh:
+            type: string
+            source: cognitive_resolution.need_zh
+
+      - id: empathy_interpretation
+        template_zh: "感觉你{intensity_descriptor}{emotion_zh}，这种状态需要被照顾"
+        template_en: "It sounds like you're {intensity_descriptor} {emotion_zh} — that deserves care"
+        variables:
+          intensity_descriptor:
+            type: enum
+            source: "intensity_descriptor_mapping(emotion_analysis.intensity)"
+          emotion_zh:
+            type: string
+            source: emotion_analysis.primary_emotion_zh
+
+    intensity_descriptor_mapping:
+      description_zh: "将数值强度映射为温和的中文程度词"
+      description_en: "Map numeric intensity to gentle Chinese degree descriptors"
+      ranges:
+        - range: [1, 3]
+          descriptor_zh: "有一点"
+          descriptor_en: "a little"
+        - range: [4, 5]
+          descriptor_zh: "比较"
+          descriptor_en: "fairly"
+        - range: [6, 7]
+          descriptor_zh: "相当"
+          descriptor_en: "quite"
+        - range: [8, 10]
+          descriptor_zh: "非常"
+          descriptor_en: "very"
+
+  # ── 未来预期：推荐想要实现的目标 ──
+  future_expectation:
+    description_zh: "说明推荐的目标和预期效果"
+    description_en: "Describe what the recommendation aims to achieve"
+
+    templates:
+      - id: scene_expectation
+        template_zh: "{scene_zh}应该能帮你{expected_shift}"
+        template_en: "{scene_zh} should help you {expected_shift}"
+        variables:
+          scene_zh:
+            type: string
+            source: scene_resolution.scene_name_zh
+          expected_shift:
+            type: enum
+            source: "expected_shift_mapping(cognitive_resolution.primary_need)"
+
+      - id: place_expectation
+        template_zh: "去{place_name}试试{scene_zh}，{expected_shift}"
+        template_en: "Try {scene_zh} at {place_name} — {expected_shift}"
+        variables:
+          place_name:
+            type: string
+            source: place_match.place_name
+          scene_zh:
+            type: string
+            source: scene_resolution.scene_name_zh
+          expected_shift:
+            type: enum
+            source: "expected_shift_mapping(cognitive_resolution.primary_need)"
+
+      - id: gentle_expectation
+        template_zh: "也许{scene_zh}能给你一个{expected_shift}的机会"
+        template_en: "Maybe {scene_zh} could give you a chance to {expected_shift}"
+        variables:
+          scene_zh:
+            type: string
+            source: scene_resolution.scene_name_zh
+          expected_shift:
+            type: enum
+            source: "expected_shift_mapping(cognitive_resolution.primary_need)"
+
+    expected_shift_mapping:
+      description_zh: "根据心理需求类型确定预期情绪转变方向"
+      description_en: "Map psychological need type to expected emotional shift"
+      mappings:
+        - need: recovery
+          shift_zh: "放松一下"
+          shift_en: "relax and unwind"
+          tone: "gentle"
+        - need: exploration
+          shift_zh: "换换心情"
+          shift_en: "refresh your perspective"
+          tone: "encouraging"
+        - need: connection
+          shift_zh: "找到共鸣"
+          shift_en: "find some resonance"
+          tone: "warm"
+        - need: release
+          shift_zh: "释放压力"
+          shift_en: "let off some steam"
+          tone: "supportive"
+
+# ── 叙事风格定义 ──
+narrative_styles:
+  detailed:
+    description_zh: "完整三段式叙事，包含跨会话上下文"
+    description_en: "Full three-section narrative with cross-session context"
+    sections: [past_context, present_interpretation, future_expectation]
+    past_context_mode: "full"
+    template_ids:
+      past_context: "positive_outcome_with_days"
+      present_interpretation: "full_interpretation"
+      future_expectation: "scene_expectation"
+    max_length_chars: 200
+    tone: "warm, detailed, personal"
+
+  standard:
+    description_zh: "当前状态 + 未来预期，简要历史引用"
+    description_en: "Present + future, brief past reference"
+    sections: [present_interpretation, future_expectation]
+    past_context_mode: "brief_if_available"
+    template_ids:
+      past_context: "positive_outcome"
+      present_interpretation: "brief_interpretation"
+      future_expectation: "place_expectation"
+    max_length_chars: 120
+    tone: "balanced, clear"
+
+  minimal:
+    description_zh: "单句结合当前状态和推荐"
+    description_en: "Single sentence combining present state and recommendation"
+    sections: [present_interpretation]
+    past_context_mode: "omit"
+    template_ids:
+      past_context: null
+      present_interpretation: "brief_interpretation"
+      future_expectation: "gentle_expectation"
+    max_length_chars: 60
+    tone: "concise, gentle"
+    combined_template_zh: "{emotion_zh}的时候，{scene_zh}可能不错"
+    combined_template_en: "When you feel {emotion_zh}, {scene_zh} might be nice"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Task 7.2: 反事实解释契约
+# Counterfactual Explanation Contract — "为什么不是X" 的回答策略
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+counterfactual_explanation:
+  description_zh: "当用户质疑推荐选择时，提供有温度的反事实解释"
+  description_en: "Provide warm counterfactual explanations when users question recommendation choices"
+
+  # ── 触发条件 ──
+  trigger_conditions:
+    - id: explicit_ask
+      description_zh: "用户主动提问"
+      description_en: "User explicitly asks"
+      trigger_patterns:
+        - "为什么不是{place_name}？"
+        - "为什么不去{place_name}？"
+        - "为什么不推荐{place_name}？"
+        - "why not {place_name}?"
+      detection_method: "intent_classifier"
+
+    - id: system_confusion_detection
+      description_zh: "系统检测到潜在困惑"
+      description_en: "System detects potential confusion"
+      conditions:
+        - "recommended_place.distance > 5km AND closer_alternatives.distance < 1km"
+        - "recommended_place.rating < alternative.rating AND score_difference < 0.1"
+      detection_method: "constraint_gate_post_check"
+
+    - id: ui_also_considered
+      description_zh: "UI 展示「也在考虑」区域"
+      description_en: "UI shows 'also considered' section"
+      detection_method: "ui_slot_request"
+      context: "frontend requests alternative explanations for secondary candidates"
+
+  # ── 拒绝原因分类 ──
+  rejection_reason_categories:
+    atmosphere_mismatch:
+      priority: 3
+      template_zh: "这个地方的氛围不太适合你现在的状态"
+      template_en: "The atmosphere of this place doesn't quite match your current state"
+      variables: [place_name, emotion, specific_reason]
+      full_template_zh: "{place_name}的氛围偏{specific_reason}，和你现在{emotion}的状态不太搭"
+      full_template_en: "{place_name} has a {specific_reason} vibe that doesn't match how you're feeling {emotion} right now"
+      specificity_source: "space_archetype.dimensions.mismatch_details"
+
+    distance_penalty:
+      priority: 7
+      template_zh: "虽然更近，但匹配度不够"
+      template_en: "Closer, but not a good enough match"
+      variables: [place_name, recommended_place]
+      full_template_zh: "{place_name}确实更近，但{recommended_place}更符合你现在的需要"
+      full_template_en: "{place_name} is indeed closer, but {recommended_place} fits your current needs better"
+      specificity_source: "constraint_gate.distance_vs_match_tradeoff"
+
+    weather_unsuitable:
+      priority: 4
+      template_zh: "今天{weather}，户外空间不太合适"
+      template_en: "With today's {weather}, outdoor spaces aren't ideal"
+      variables: [place_name, weather]
+      full_template_zh: "今天{weather}，{place_name}是户外空间，不太适合"
+      full_template_en: "It's {weather} today — {place_name} is an outdoor space, so it's not ideal"
+      specificity_source: "weather_context.current_weather"
+      weather_descriptors:
+        - "下雨"
+        - "太热"
+        - "太冷"
+        - "空气质量不好"
+
+    time_restriction:
+      priority: 5
+      template_zh: "这个时间{place}可能已经关门了"
+      template_en: "{place} might be closed at this time"
+      variables: [place_name, time]
+      full_template_zh: "现在是{time}，{place_name}可能已经关门了，不想让你白跑一趟"
+      full_template_en: "It's {time} — {place_name} might be closed, and we don't want you to make a wasted trip"
+      specificity_source: "place.operating_hours"
+
+    repetition_penalty:
+      priority: 6
+      template_zh: "你最近去过类似的地方，换换环境可能更好"
+      template_en: "You've been somewhere similar recently — a change of scenery might be better"
+      variables: [place_name]
+      full_template_zh: "你最近刚去过类似的地方，这次{place_name}虽然也不错，但换个新环境可能更有帮助"
+      full_template_en: "You've visited somewhere similar recently — {place_name} is nice too, but a fresh environment might help more"
+      specificity_source: "user_history.recent_visits"
+
+    intensity_mismatch:
+      priority: 2
+      template_zh: "这个地方的刺激度{too_high_or_low}，不适合你现在的{emotion}"
+      template_en: "This place is {too_high_or_low} stimulation-wise for how you're feeling {emotion}"
+      variables: [place_name, too_high_or_low, emotion]
+      full_template_zh: "{place_name}的氛围{too_high_or_low}，你现在{emotion}，需要更{complementary_descriptor}的环境"
+      full_template_en: "{place_name} feels {too_high_or_low} for your current {emotion} — you need something more {complementary_descriptor}"
+      specificity_source: "space_archetype.dimensions.stimulation"
+      complementary_descriptor_mapping:
+        - too_high: "安静温和"
+        - too_low: "有活力"
+
+    safety_concern:
+      priority: 1
+      template_zh: "考虑到你现在的状态，更温和的选择可能更好"
+      template_en: "Given your current state, a gentler option might be better"
+      variables: [place_name, emotion]
+      full_template_zh: "你现在{emotion}，{place_name}可能{specific_risk}，更温和的选择对你会更安全"
+      full_template_en: "You're feeling {emotion}, and {place_name} might {specific_risk} — a gentler option would be safer for you"
+      specificity_source: "constraint_gate.safety_flags"
+
+  # ── 优先级排序（数值越小优先级越高）──
+  priority_order:
+    description_zh: "当多个原因同时存在时，按优先级选择最相关的解释"
+    description_en: "When multiple reasons apply, select the most relevant by priority"
+    ordered_list:
+      - "safety_concern"
+      - "intensity_mismatch"
+      - "atmosphere_mismatch"
+      - "weather_unsuitable"
+      - "time_restriction"
+      - "repetition_penalty"
+      - "distance_penalty"
+    strategy: "use_highest_priority_only"
+    note_zh: "一次只返回最高优先级的原因，避免信息过载"
+    note_en: "Return only the highest-priority reason to avoid information overload"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Task 7.3: 图路径可解释性
+# Graph Path Explainability — 将图遍历路径转化为用户可理解的叙述
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+graph_path_explainability:
+  description_zh: "将情绪空间图的遍历路径转化为连贯、有温度的解释"
+  description_en: "Convert Emotion Space Map graph traversal paths into coherent, warm explanations"
+
+  # ── 路径段定义：每种边类型对应一个叙述段 ──
+  path_segments:
+    emotion_segment:
+      edge_type: "emotion_need_edges"
+      position: 1
+      template_zh: "你感到{emotion_zh}"
+      template_en: "You're feeling {emotion_zh}"
+      narrative_function_zh: "表达理解"
+      narrative_function_en: "generates understanding"
+      variables:
+        emotion_zh:
+          type: string
+          source: "emotion_analysis.primary_emotion_zh"
+
+    need_segment:
+      edge_type: "emotion_need_edges"
+      position: 2
+      template_zh: "→ 需要{need_zh}"
+      template_en: "→ need {need_zh}"
+      narrative_function_zh: "表达共情"
+      narrative_function_en: "generates empathy"
+      variables:
+        need_zh:
+          type: string
+          source: "graph_traversal.top_need.label_zh"
+      confidence_source: "emotion_need_edges.weight"
+
+    scene_segment:
+      edge_type: "need_scene_edges"
+      position: 3
+      template_zh: "→ {scene_zh}的场景"
+      template_en: "→ a {scene_zh} setting"
+      narrative_function_zh: "建立相关性"
+      narrative_function_en: "generates relevance"
+      variables:
+        scene_zh:
+          type: string
+          source: "graph_traversal.matched_scenes[0].name_zh"
+      confidence_source: "need_scene_edges.weight"
+
+    atmosphere_segment:
+      edge_type: "place_atmosphere_edges"
+      position: 4
+      template_zh: "→ {atmosphere_zh}的氛围"
+      template_en: "→ a {atmosphere_zh} atmosphere"
+      narrative_function_zh: "增加具体性"
+      narrative_function_en: "generates specificity"
+      variables:
+        atmosphere_zh:
+          type: string
+          source: "graph_traversal.atmosphere_group.label_zh"
+      confidence_source: "place_atmosphere_edges.weight"
+
+    place_segment:
+      edge_type: "place_scenes"
+      position: 5
+      template_zh: "→ 推荐{place_name}"
+      template_en: "→ recommend {place_name}"
+      narrative_function_zh: "推动行动"
+      narrative_function_en: "generates action"
+      variables:
+        place_name:
+          type: string
+          source: "place_match.place_name"
+      confidence_source: "place_scenes.match_score"
+
+  # ── 完整路径模板 ──
+  full_path_template:
+    description_zh: "所有路径段按顺序组合的完整叙述"
+    description_en: "Full narrative with all path segments in sequence"
+    template_zh: "你感到{emotion_zh} → 需要{need_zh} → {scene_zh}的场景 → {atmosphere_zh}的氛围 → 推荐{place_name}"
+    template_en: "You feel {emotion_zh} → need {need_zh} → a {scene_zh} setting → {atmosphere_zh} atmosphere → recommend {place_name}"
+    example_zh: "你感到疲惫 → 需要休息 → 安静恢复的场景 → 温馨封闭的氛围 → 推荐XX咖啡馆"
+    example_en: "You feel tired → need rest → a quiet recovery setting → warm enclosed atmosphere → recommend XX Cafe"
+    segment_separator: " → "
+    max_segments: 5
+
+  # ── 部分路径处理：当某些段缺失时的策略 ──
+  partial_path_handling:
+    description_zh: "当图遍历路径不完整时的降级策略"
+    description_en: "Fallback strategy when graph traversal path is incomplete"
+
+    rules:
+      - id: atmosphere_missing
+        condition: "atmosphere_segment is null or atmosphere_segment.confidence < 0.3"
+        action: "skip_atmosphere_segment"
+        description_zh: "跳过氛围段，直接从场景段连接到地点段"
+        description_en: "Skip atmosphere segment, connect scene directly to place"
+        fallback_template_zh: "你感到{emotion_zh} → 需要{need_zh} → {scene_zh}的场景 → 推荐{place_name}"
+        fallback_template_en: "You feel {emotion_zh} → need {need_zh} → a {scene_zh} setting → recommend {place_name}"
+
+      - id: need_low_confidence
+        condition: "need_segment.confidence < 0.5"
+        action: "add_qualifier"
+        description_zh: "需求段置信度低时添加限定词，避免武断"
+        description_en: "When need segment confidence is low, add qualifier to avoid over-assertion"
+        qualifier_zh: "可能需要"
+        qualifier_en: "might need"
+        modified_template_zh: "→ 可能需要{need_zh}"
+        modified_template_en: "→ might need {need_zh}"
+
+      - id: all_segments_present
+        condition: "all segments present AND all.confidence >= 0.5"
+        action: "use_full_path_with_emphasis"
+        description_zh: "所有段都存在且置信度够高，使用完整路径"
+        description_en: "All segments present with sufficient confidence — use full path"
+        emphasis_markers:
+          start: ""
+          end: ""
+          separator: " → "
+
+      - id: only_emotion_and_place
+        condition: "only emotion_segment and place_segment available"
+        action: "use_minimal_path"
+        description_zh: "只有情绪和地点可用时，使用最简路径"
+        description_en: "When only emotion and place are available, use minimal path"
+        minimal_template_zh: "根据你的{emotion_zh}状态，推荐{place_name}"
+        minimal_template_en: "Based on your {emotion_zh} state, we recommend {place_name}"
+
+  # ── 路径置信度标注 ──
+  path_confidence_annotation:
+    description_zh: "为每个路径段标注图边置信度"
+    description_en: "Annotate each path segment with graph edge confidence"
+    format: "segment-level"
+    confidence_ranges:
+      - range: [0.8, 1.0]
+        label_zh: "高置信度"
+        label_en: "high confidence"
+        language_effect_zh: "使用确定性语气：'你需要'"
+        language_effect_en: "Use assertive tone: 'you need'"
+      - range: [0.5, 0.8]
+        label_zh: "中置信度"
+        label_en: "medium confidence"
+        language_effect_zh: "使用温和语气：'你可能需要'"
+        language_effect_en: "Use moderate tone: 'you might need'"
+      - range: [0.0, 0.5]
+        label_zh: "低置信度"
+        label_en: "low confidence"
+        language_effect_zh: "使用试探语气：'也许可以考虑'"
+        language_effect_en: "Use tentative tone: 'perhaps consider'"
+
+  # ── 图边可解释性模板变量替换 ──
+  graph_edge_explainability_templates:
+    description_zh: "现有图边的 explainability_template 字段支持的变量替换规则"
+    description_en: "Variable substitution rules for existing edge explainability_template fields"
+    supported_variables:
+      - name: "{emotion_context}"
+        source: "emotion_analysis.primary_emotion_zh"
+        description_zh: "当前情绪上下文"
+        description_en: "Current emotion context"
+        example: "焦虑"
+
+      - name: "{place_name}"
+        source: "place_match.place_name"
+        description_zh: "地点名称"
+        description_en: "Place name"
+        example: "XX咖啡馆"
+
+      - name: "{need_description}"
+        source: "graph_traversal.top_need.description_zh"
+        description_zh: "需求描述"
+        description_en: "Need description"
+        example: "恢复精力"
+
+    substitution_rules:
+      - rule_zh: "未匹配到变量值时使用默认文本"
+        rule_en: "Use default text when variable value not found"
+        defaults:
+          "{emotion_context}": "你现在的状态"
+          "{place_name}": "这个地方"
+          "{need_description}": "适合你的需求"
+
+      - rule_zh: "变量值为空字符串时替换为空（不保留花括号）"
+        rule_en: "Replace with empty string when variable value is empty (never leave braces)"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Task 7.4: 解释个性化规则
+# Explanation Personalization Rules — 根据用户行为自适应调整解释风格
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+personalization:
+  description_zh: "根据用户与解释内容的交互行为，渐进式调整解释风格"
+  description_en: "Gradually adapt explanation style based on user interaction with explanation content"
+
+  # ── 用户参与度检测 ──
+  engagement_detection:
+    description_zh: "通过用户在解释文本上的停留时间推断偏好"
+    description_en: "Infer preference from dwell time on explanation text"
+    signal: "dwell_time_on_explanation"
+    measurement: "time between explanation render and next user action"
+
+    rules:
+      - id: detailed_preference
+        condition: "dwell_time > 3 seconds in 5+ sessions"
+        detected_style: "detailed"
+        description_zh: "用户仔细阅读说明，偏好详细解释"
+        description_en: "User reads explanations carefully — prefer detailed style"
+        threshold:
+          min_dwell_seconds: 3
+          min_sessions: 5
+
+      - id: brief_preference
+        condition: "dwell_time < 1 second in 5+ sessions"
+        detected_style: "minimal"
+        description_zh: "用户快速跳过说明，偏好简要解释"
+        description_en: "User skips explanations quickly — prefer minimal style"
+        threshold:
+          max_dwell_seconds: 1
+          min_sessions: 5
+
+      - id: normal
+        condition: "dwell_time between 1-3 seconds"
+        detected_style: "standard"
+        description_zh: "用户适度关注说明，使用标准解释"
+        description_en: "User pays moderate attention — use standard style"
+        threshold:
+          min_dwell_seconds: 1
+          max_dwell_seconds: 3
+
+  # ── 适应速度 ──
+  adaptation_speed:
+    description_zh: "渐进式适应，避免单次会话剧烈变化"
+    description_en: "Gradual adaptation — avoid dramatic changes from single sessions"
+    method: "rolling_average"
+    window_size_sessions: 3
+    description_zh_detail: "使用3次会话的滚动平均，而不是对单次会话的停留时间过度反应"
+    description_en_detail: "Use a 3-session rolling average rather than overreacting to a single session's dwell time"
+    transition:
+      from: "current_style"
+      to: "detected_style"
+      steps: 3
+      note_zh: "需要3次会话的持续信号才完成风格切换"
+      note_en: "Require 3 consecutive sessions of consistent signal before completing style switch"
+
+  # ── 跨会话上下文 ──
+  cross_session_context:
+    description_zh: "决定何时在解释中引用历史会话"
+    description_en: "Determine when to reference past sessions in explanations"
+
+    include_threshold:
+      description_zh: "至少有3个正面结果的会话才启用跨会话引用"
+      description_en: "Require >= 3 sessions with positive outcomes before enabling cross-session references"
+      min_positive_sessions: 3
+
+    max_lookback_days: 14
+    description_zh_detail: "只引用最近14天内的历史，避免引用太久远的记忆"
+    description_en_detail: "Only reference history within 14 days — avoid referencing distant memories"
+
+    trend_narrative:
+      description_zh: "当检测到连续改善趋势时，在解释中肯定进步"
+      description_en: "When consecutive improvement trend detected, acknowledge progress in explanations"
+      condition: "3+ consecutive sessions with improving outcomes"
+      template_zh: "最近几次出门后你的心情都在好转，这说明你正在找到适合自己的方式"
+      template_en: "Your mood has been improving after recent outings — you're finding what works for you"
+      tone: "gentle_acknowledgment"
+      note_zh: "不过度表扬，保持克制"
+      note_en: "Don't over-praise — stay restrained"
+
+  # ── 解释丰富度因子 ──
+  explanation_richness_factors:
+    description_zh: "影响解释语言具体性和个性化程度的因子"
+    description_en: "Factors that influence explanation specificity and personalization"
+
+    graph_confidence:
+      description_zh: "图遍历置信度越高，语言越具体"
+      description_en: "Higher graph traversal confidence → more specific language"
+      effect:
+        high_confidence:
+          threshold: 0.8
+          language_zh: "使用具体、确定的描述：'你需要休息'"
+          language_en: "Use specific, assertive language: 'you need rest'"
+        medium_confidence:
+          threshold: 0.5
+          language_zh: "使用温和、建议的描述：'你可能需要休息'"
+          language_en: "Use gentle, suggestive language: 'you might need rest'"
+        low_confidence:
+          threshold: 0.0
+          language_zh: "使用试探、开放的描述：'也许休息对你有帮助'"
+          language_en: "Use tentative, open language: 'rest might help you'"
+
+    personalization_confidence:
+      description_zh: "个性化置信度越高，使用更多'你'而非群体描述"
+      description_en: "Higher personalization confidence → more 'you' language vs population language"
+      effect:
+        high_personalization:
+          threshold: 0.7
+          language_pattern_zh: "'你通常在这种情况下...' → 个人化"
+          language_pattern_en: "'you usually...' → personal"
+        low_personalization:
+          threshold: 0.3
+          language_pattern_zh: "'很多人在这种情况下...' → 群体化"
+          language_pattern_en: "'many people...' → population-level"
+
+    outcome_history:
+      description_zh: "历史结果影响推荐语气的确定性"
+      description_en: "Outcome history affects assertiveness of recommendation tone"
+      effect:
+        positive_history:
+          condition: "recent_positive_outcomes >= 3"
+          tone_zh: "更确定的推荐语气：'这个很适合你'"
+          tone_en: "More assertive: 'this suits you well'"
+        negative_history:
+          condition: "recent_negative_outcomes >= 2"
+          tone_zh: "更试探的推荐语气：'可以试试看'"
+          tone_en: "More tentative: 'you could give this a try'"
+        neutral_history:
+          condition: "default"
+          tone_zh: "温和的推荐语气：'也许这个适合你'"
+          tone_en: "Gentle: 'this might suit you'"
+
+  # ── 降级解释 ──
+  fallback_explanations:
+    description_zh: "当数据不足时使用的安全降级解释"
+    description_en: "Safe fallback explanations when data is insufficient"
+
+    cold_start:
+      description_zh: "新用户，没有历史数据"
+      description_en: "New user, no historical data"
+      template_zh: "很多人在这种情况下觉得{scene_zh}不错"
+      template_en: "Many people find {scene_zh} helpful in situations like this"
+      variables:
+        scene_zh:
+          type: string
+          source: "scene_resolution.scene_name_zh"
+      tone: "warm, non-personal, reassuring"
+      note_zh: "暗示这是一种常见选择，降低用户决策压力"
+      note_en: "Implies this is a common choice, reducing decision pressure"
+
+    low_confidence:
+      description_zh: "推荐置信度较低时"
+      description_en: "When recommendation confidence is low"
+      template_zh: "这可能适合你 — {scene_zh}通常能帮助{need_zh}"
+      template_en: "This might work for you — {scene_zh} usually helps with {need_zh}"
+      variables:
+        scene_zh:
+          type: string
+          source: "scene_resolution.scene_name_zh"
+        need_zh:
+          type: string
+          source: "cognitive_resolution.need_zh"
+      tone: "honest, gentle, exploratory"
+      note_zh: "承认不确定性，但仍然给出方向"
+      note_en: "Acknowledge uncertainty while still providing direction"
+
+    no_graph_path:
+      description_zh: "图遍历未找到有效路径"
+      description_en: "Graph traversal found no valid path"
+      template_zh: "根据你描述的状态，{place_name}的氛围应该不错"
+      template_en: "Based on what you've described, {place_name} should have a nice atmosphere"
+      variables:
+        place_name:
+          type: string
+          source: "place_match.place_name"
+      tone: "grounded, based on place properties only"
+      note_zh: "退回到基于地点属性的解释，不引用图路径"
+      note_en: "Fall back to place-property-based explanation without referencing graph path"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 验证规则
+# Validation Rules
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+validation:
+  rules:
+    - id: valid_narrative_style
+      description_zh: "所有叙事风格必须引用已定义的模板 ID"
+      description_en: "All narrative styles must reference defined template IDs"
+      check: "narrative_styles.*.template_ids.* must exist in narrative_structure.*.templates[].id"
+
+    - id: valid_rejection_priority
+      description_zh: "拒绝原因优先级列表必须包含所有定义的原因类别"
+      description_en: "Priority order list must include all defined rejection categories"
+      check: "counterfactual_explanation.priority_order.ordered_list must contain all keys from rejection_reason_categories"
+
+    - id: valid_segment_positions
+      description_zh: "路径段位置必须形成连续序列"
+      description_en: "Path segment positions must form a continuous sequence"
+      check: "graph_path_explainability.path_segments.*.position values must be 1..N with no gaps"
+
+    - id: bilingual_templates
+      description_zh: "所有用户面向的模板必须同时包含中文和英文版本"
+      description_en: "All user-facing templates must include both zh and en versions"
+      check: "Every template entry must have both _zh and _en fields"
+
+    - id: no_fabrication
+      description_zh: "past_context 的 inclusion_criteria 必须包含正面结果要求"
+      description_en: "past_context inclusion_criteria must require positive outcome"
+      check: "narrative_structure.past_context.inclusion_criteria.rules must contain a rule requiring outcome_valence > 0"
+
+    - id: fallback_coverage
+      description_zh: "每种数据缺失场景都必须有对应的降级解释"
+      description_en: "Each data-availability gap must have a corresponding fallback explanation"
+      check: "personalization.fallback_explanations must cover: cold_start, low_confidence, no_graph_path"

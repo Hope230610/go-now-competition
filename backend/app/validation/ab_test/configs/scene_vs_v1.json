@@ -1,0 +1,1 @@
+{"test_id": "scene_vs_v1", "name": "Scene Recommendation vs V1 Route Builder", "description": "Compare direct scene matching against V1 greedy route building", "baseline_pipeline": "scene_recommendation", "treatment_pipeline": "v1_route", "benchmark_case_ids": "all", "metrics": ["route_quality_score", "constraint_satisfaction_rate", "emotion_fit", "diversity"]}

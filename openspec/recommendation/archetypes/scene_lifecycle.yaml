@@ -1,0 +1,807 @@
+# Go Now — Scene Lifecycle & Evolution Framework
+# 场景生命周期与演化框架：场景的发现、验证、激活、季节性调整与持续演化
+# schema_version: scene_lifecycle_v1
+
+schema_version: "scene_lifecycle_v1"
+
+# ============================================================
+# Section 5.1: Lifecycle State Machine
+# 场景生命周期状态机
+# ============================================================
+
+lifecycle_states:
+
+  draft:
+    name_zh: "草稿"
+    description_zh: "场景 YAML 已创建，尚未通过验证流程"
+    description_en: "Scene YAML created, not yet run through validation pipeline"
+    entry_conditions:
+      - "Scene YAML file exists in archetypes directory"
+      - "scene_id and name_zh are populated"
+      - "At least 3 of 5 dimension values are specified"
+    exit_conditions:
+      - "All TAX-001 through TAX-006 rules pass"
+      - "Vocabulary validation passes (all dimension values in vocabulary)"
+      - "Uniqueness check passes (no duplicate dimension profiles within tier)"
+    allowed_actions:
+      - shadow_scoring: false
+      - active_scoring: false
+      - data_collection: false
+    monitoring_metrics:
+      selection_frequency: n/a
+      staleness_days: tracked (auto-deprecate after 90 days in draft)
+      outcome_quality: n/a
+      user_satisfaction: n/a
+
+  validated:
+    name_zh: "已验证"
+    description_zh: "场景通过自动化验证，进入影子评分模式"
+    description_en: "Scene passed automated validation, enters shadow scoring mode"
+    entry_conditions:
+      - "All TAX-001 through TAX-006 taxonomy rules pass"
+      - "Vocabulary validation passes"
+      - "Uniqueness check passes (no duplicate dimensions within tier2 cluster)"
+      - "Safety profile consistency verified"
+    exit_conditions:
+      - "Promotion: >= 50 selections in shadow mode AND outcome quality >= baseline"
+      - "Rejection: shadow selection outcome quality < baseline - 0.1 after 60 days"
+    allowed_actions:
+      - shadow_scoring: true       # Scored but not used in user recommendations
+      - active_scoring: false
+      - data_collection: true      # Collect outcome data for validation
+    monitoring_metrics:
+      selection_frequency: tracked (shadow selections per day)
+      staleness_days: tracked (reset on each shadow selection)
+      outcome_quality: tracked (shadow outcome vs baseline)
+      user_satisfaction: tracked (indirect, via outcome proxy)
+
+  active:
+    name_zh: "活跃"
+    description_zh: "场景已激活，参与推荐评分，向用户展示"
+    description_en: "Scene is active, participates in recommendation scoring, shown to users"
+    entry_conditions:
+      - "Transitioned from validated with >= 50 shadow selections"
+      - "Outcome quality >= baseline during shadow period"
+      - "No unresolved safety flags"
+    exit_conditions:
+      - "Evolving: outcome quality improved by >= 0.15 after graph weight adjustments"
+      - "Deprecated: < 10 selections in 90 days AND outcome quality < baseline - 0.1"
+    allowed_actions:
+      - shadow_scoring: true
+      - active_scoring: true
+      - data_collection: true
+      - recommendation_display: true
+      - evolution_analysis: true
+    monitoring_metrics:
+      selection_frequency: tracked (real user selections per day)
+      staleness_days: tracked (auto-deprecate at 90 days below threshold)
+      outcome_quality: tracked (rolling 3-month average)
+      user_satisfaction: tracked (explicit + implicit feedback)
+
+  evolving:
+    name_zh: "演化中"
+    description_zh: "场景正在根据数据反馈调整参数，处于演化分析周期"
+    description_en: "Scene is under evolution analysis, parameters being adjusted based on data"
+    entry_conditions:
+      - "Outcome quality improved by >= 0.15 after graph weight adjustments"
+      - "Evolution analysis triggered by monthly review cycle"
+    exit_conditions:
+      - "Return to active: evolution analysis complete, parameters updated"
+      - "Auto-rollback: if adjustment reduces outcome quality by >= 0.1"
+    allowed_actions:
+      - shadow_scoring: true
+      - active_scoring: true          # Continue scoring during evolution
+      - data_collection: true
+      - parameter_adjustment: true    # atmosphere/need/bridge weight tuning
+      - recommendation_display: true
+    monitoring_metrics:
+      selection_frequency: tracked
+      staleness_days: tracked
+      outcome_quality: tracked (monitored for rollback trigger)
+      user_satisfaction: tracked
+      parameter_delta: tracked (max +/- 0.05 per cycle)
+
+  deprecated:
+    name_zh: "已弃用"
+    description_zh: "场景已弃用，进入 30 天冷却期，不再参与评分"
+    description_en: "Scene deprecated, in 30-day grace period, no longer scored"
+    entry_conditions:
+      - "< 10 selections in 90 days AND outcome quality < baseline - 0.1"
+      - "Manual deprecation by developer with documented reason"
+    exit_conditions:
+      - "Removed: 30-day grace period expired with no reactivation signals"
+      - "Reactivated: >= 20 selections during grace period (reactivation signal)"
+    allowed_actions:
+      - shadow_scoring: false
+      - active_scoring: false
+      - data_collection: true       # Still collect reactivation signals
+      - reactivation_monitoring: true
+    monitoring_metrics:
+      selection_frequency: tracked (reactivation signal detection)
+      staleness_days: tracked (30-day countdown)
+      outcome_quality: n/a (no new outcomes during deprecation)
+      user_satisfaction: n/a
+
+  removed:
+    name_zh: "已移除"
+    description_zh: "场景已永久移除，YAML 归档，数据保留用于审计"
+    description_en: "Scene permanently removed, YAML archived, data preserved for audit"
+    entry_conditions:
+      - "30-day grace period expired"
+      - "No reactivation signals during grace period"
+      - "Replacement scene documented (if available)"
+    exit_conditions: none  # Terminal state
+    allowed_actions:
+      - shadow_scoring: false
+      - active_scoring: false
+      - data_collection: false
+      - audit_access: true
+    monitoring_metrics:
+      selection_frequency: n/a
+      staleness_days: n/a
+      outcome_quality: n/a
+      user_satisfaction: n/a
+
+# ============================================================
+# State Transitions
+# 状态转换规则
+# ============================================================
+
+state_transitions:
+
+  - transition_id: ST-001
+    from: draft
+    to: validated
+    name_zh: "草稿 → 已验证"
+    trigger: "taxonomy_validation_pass"
+    preconditions:
+      - "All TAX-001 through TAX-006 rules pass"
+      - "Vocabulary validation passes for all dimension values"
+      - "Uniqueness check passes (no duplicate profiles in same tier2 cluster)"
+      - "Safety profile consistency verified (SAFE-001 through SAFE-005)"
+    action: "Move scene to shadow scoring pool"
+
+  - transition_id: ST-002
+    from: validated
+    to: active
+    name_zh: "已验证 → 活跃"
+    trigger: "shadow_validation_pass"
+    preconditions:
+      - ">= 50 selections accumulated in shadow mode"
+      - "Outcome quality >= baseline (cross-scene median outcome)"
+      - "No unresolved safety flags"
+    action: "Enable scene for real recommendation scoring"
+
+  - transition_id: ST-003
+    from: active
+    to: evolving
+    name_zh: "活跃 → 演化中"
+    trigger: "evolution_analysis_triggered"
+    preconditions:
+      - "Outcome quality improved by >= 0.15 after graph weight adjustments"
+      - "Monthly evolution cycle initiated"
+    action: "Begin parameter adjustment cycle, continue active scoring"
+
+  - transition_id: ST-004
+    from: evolving
+    to: active
+    name_zh: "演化中 → 活跃"
+    trigger: "evolution_analysis_complete"
+    preconditions:
+      - "All parameter adjustments applied within bounds (+/- 0.05 per cycle)"
+      - "No governance constraint violations detected"
+      - "Post-adjustment outcome quality has not degraded by >= 0.1"
+    action: "Return scene to normal active state with updated parameters"
+
+  - transition_id: ST-005
+    from: active
+    to: deprecated
+    name_zh: "活跃 → 已弃用"
+    trigger: "deprecation_threshold_reached"
+    preconditions:
+      - "< 10 selections in trailing 90-day window"
+      - "Outcome quality < baseline - 0.1"
+    action: "Remove from scoring pool, begin 30-day grace period"
+
+  - transition_id: ST-006
+    from: deprecated
+    to: removed
+    name_zh: "已弃用 → 已移除"
+    trigger: "grace_period_expired"
+    preconditions:
+      - "30-day grace period elapsed"
+      - "No reactivation signals (< 20 selections during grace period)"
+      - "Replacement scene documented (recommended, not required)"
+    action: "Archive YAML, preserve trace data, update taxonomy references"
+
+  - transition_id: ST-007
+    from: deprecated
+    to: active
+    name_zh: "已弃用 → 活跃"
+    trigger: "reactivation_signal"
+    preconditions:
+      - ">= 20 selections during 30-day grace period"
+      - "Reactivation does not conflict with existing active scenes"
+    action: "Restore scene to active scoring pool"
+
+# ============================================================
+# Section 5.2: Scene Discovery Rules
+# 场景发现规则：从数据中自动发现新场景原型
+# ============================================================
+
+scene_discovery:
+
+  description_zh: "基于地点聚类分析的自动场景发现机制"
+  description_en: "Automatic scene discovery from place clustering analysis"
+
+  discovery_trigger:
+    description_zh: "地点聚类分析发现 >= 20 个地点具有共同情绪结果模式"
+    description_en: "Place clustering analysis finds >= 20 places with common emotional outcome patterns"
+    min_cluster_size: 20
+    analysis_frequency: "monthly"
+    data_source: "aggregated outcome data from all sessions (anonymized)"
+
+  clustering_criteria:
+    description_zh: "聚类条件：地点共享共同属性但不匹配现有场景"
+    description_en: "Clustering criteria: places share common attributes but do not match existing scenes"
+    dimension_attributes:
+      - stimulation
+      - social
+      - recovery
+      - physical
+    affinity_threshold:
+      description_zh: "聚类与所有现有场景的亲和度必须 < 0.6"
+      description_en: "Cluster affinity to all existing scenes must be < 0.6"
+      max_existing_scene_affinity: 0.6
+    notes: "Places that match an existing scene above 0.6 affinity are absorbed, not discovered"
+
+  outcome_consistency:
+    description_zh: "聚类内结果一致性要求"
+    description_en: "Outcome consistency requirements within cluster"
+    max_std_dev: 0.3
+    metric: "standard deviation of emotional outcome satisfaction scores"
+    rejection_threshold: "std_dev > 0.3 → cluster logged but not promoted"
+
+  candidate_generation:
+    description_zh: "自动生成场景候选"
+    description_en: "Auto-generate scene candidate from valid cluster"
+    required_fields:
+      - field: id
+        format: "snake_case, auto-generated from dominant attributes"
+        example: "evening_riverside_contemplation"
+      - field: label_zh
+        example: "傍晚河边冥想"
+      - field: label_en
+        example: "Evening Riverside Contemplation"
+      - field: dimensions
+        description: "Dimension values derived from cluster centroid"
+      - field: typical_atmosphere
+        description: "Most common atmosphere tags in cluster places"
+    initial_state: draft
+    taxonomy_placement: "Auto-assigned tier1/tier2 based on dominant orientation"
+
+  shadow_observation_period:
+    description_zh: "候选场景进入影子观察期"
+    description_en: "Candidate scene enters shadow observation period"
+    duration_days: 60
+    behavior: "Scene is scored but NOT used in recommendations during this period"
+    data_collected:
+      - "Shadow selection count"
+      - "Outcome quality distribution"
+      - "User satisfaction proxy"
+
+  validation_criteria:
+    description_zh: "影子观察期后的验证标准"
+    description_en: "Validation criteria after shadow observation period"
+    min_shadow_selections: 50
+    min_outcome_quality: ">= baseline (cross-scene median)"
+    promotion_path: "validated → active (follows standard transition ST-002)"
+
+  false_positive_rejection:
+    description_zh: "误报排除规则"
+    description_en: "False positive rejection rules"
+    criteria:
+      - condition: "outcome std_dev > 0.3"
+        action: "log_cluster, do not promote"
+        reason: "Inconsistent outcomes indicate non-coherent emotional pattern"
+      - condition: "cluster_size < 20"
+        action: "log_cluster, do not promote"
+        reason: "Insufficient evidence for scene viability"
+      - condition: "max_existing_scene_affinity >= 0.6"
+        action: "absorb_into_existing, do not create new"
+        reason: "Cluster belongs to an existing scene"
+    logging: "All rejected clusters are logged with reason for future re-analysis"
+
+# ============================================================
+# Section 5.3: Cross-City Adaptation Schema
+# 跨城市适应性方案
+# ============================================================
+
+cross_city_adaptation:
+
+  description_zh: "场景在不同城市间的通用定义与本地化适配机制"
+  description_en: "Universal scene definitions with city-local adaptation"
+
+  universal_core:
+    description_zh: "每个场景的通用核心定义，适用于所有城市"
+    description_en: "Each scene has a universal definition that applies everywhere"
+    fields:
+      - dimension_values: "Universal dimension profile (stimulation, social, recovery, decision, physical)"
+      - atmosphere_requirements: "Universal atmosphere group requirements"
+      - need_dimensions: "Universal need scores (recovery, exploration, connection, release)"
+    scope: "Global default, overridden by city-local when available"
+    override_priority: "city_local > universal (when city-local exists)"
+
+  city_local_overrides:
+    description_zh: "城市级本地化覆盖"
+    description_en: "Per-city overrides for specific scene parameters"
+    allowed_override_fields:
+      - field: dimension_values
+        description: "Override specific dimension values for this city"
+        example: "quiet_cafe in Shanghai may have higher stimulation (moderate vs calm) due to urban intensity"
+      - field: atmosphere_weights
+        description: "Adjust atmosphere group weights for local preference"
+        example: "cozy_rest in Beijing may weight 'familiar' higher than 'warm' in winter"
+      - field: place_type_affinities
+        description: "City-specific place type affinities"
+        example: "slow_walk in Chengdu may include 'teahouse_alley' affinity"
+    storage: "Stored as city-scoped override YAML or JSONB in scene model"
+
+  adaptation_learning:
+    description_zh: "从城市行为数据中学习本地化覆盖"
+    description_en: "Learn city-local overrides from city-specific behavioral data"
+    triggers:
+      - trigger_id: ADAPT-001
+        condition: ">= 30 places in a city show consistent scene attributes not matching any universal scene"
+        action: "Propose city-local dimension override"
+        min_consistency: "std_dev of scene attributes < 0.3 across the 30 places"
+      - trigger_id: ADAPT-002
+        condition: "A universal scene's outcome quality in a city is >= 0.15 below cross-city average"
+        action: "Propose city-local parameter adjustment"
+        analysis: "Compare city-specific outcomes to cross-city rolling average"
+    learning_cycle: "Monthly analysis"
+    min_data_points: 30
+
+  city_specific_scene:
+    description_zh: "城市独有场景"
+    description_en: "City-specific scene unique to one city"
+    trigger: ">= 30 places in a single city match a pattern not found elsewhere"
+    examples:
+      - id: night_market_wandering
+        name_zh: "夜市漫步"
+        city: "Taipei / 台北"
+        description: "Night market sensory exploration, moderate stimulation, food-centered"
+        dimensions:
+          stimulation: moderate
+          social_pressure: mixed
+          recovery_alignment: neutral
+          decision_weight: medium
+          physical_demand: light
+
+      - id: tea_house_afternoon
+        name_zh: "茶馆午后"
+        city: "Chengdu / 成都"
+        description: "Slow tea ceremony in traditional teahouse, low stimulation, long duration"
+        dimensions:
+          stimulation: calm
+          social_pressure: low
+          recovery_alignment: restoring
+          decision_weight: zero_effort
+          physical_demand: sedentary
+
+      - id: hutong_exploration
+        name_zh: "胡同探索"
+        city: "Beijing / 北京"
+        description: "Walking through historical hutong alleys, moderate stimulation, cultural"
+        dimensions:
+          stimulation: moderate
+          social_pressure: solo_friendly
+          recovery_alignment: neutral
+          decision_weight: low
+          physical_demand: light
+
+      - id: riverside_evening
+        name_zh: "江边夜游"
+        city: "Chongqing / 重庆"
+        description: "Evening riverside walk with night city views, gentle stimulation"
+        dimensions:
+          stimulation: calm
+          social_pressure: mixed
+          recovery_alignment: restoring
+          decision_weight: zero_effort
+          physical_demand: light
+
+    scope: "City-local scenes are ONLY visible to users in that city"
+    lifecycle: "Follows same state machine as universal scenes (draft → validated → active)"
+    promotion_to_universal: "If a city-scene gains traction in >= 3 cities, consider promoting to universal"
+
+# ============================================================
+# Section 5.4: Seasonal Scene Modifiers
+# 季节性场景修正器
+# ============================================================
+
+seasonal_modifiers:
+
+  description_zh: "季节对场景参数的修正规则"
+  description_en: "Seasonal adjustment rules for scene parameters"
+
+  seasons:
+    spring:
+      name_zh: "春季"
+      months: [3, 4, 5]
+      climate_profile:
+        temperature_range: "mild to warm"
+        precipitation: "moderate, increasing"
+    summer:
+      name_zh: "夏季"
+      months: [6, 7, 8]
+      climate_profile:
+        temperature_range: "hot"
+        precipitation: "varies by region (monsoon in south)"
+    autumn:
+      name_zh: "秋季"
+      months: [9, 10, 11]
+      climate_profile:
+        temperature_range: "cool to mild"
+        precipitation: "decreasing"
+    winter:
+      name_zh: "冬季"
+      months: [12, 1, 2]
+      climate_profile:
+        temperature_range: "cold"
+        precipitation: "dry (north), damp (south)"
+
+  scene_adjustments:
+
+    active_outdoor:
+      name_zh: "活跃户外"
+      summer:
+        - adjustment: reduce_physical_demand_tolerance
+          reason_zh: "高温降低体力活动耐受度"
+          reason_en: "Heat reduces physical activity tolerance"
+          delta: -0.1
+          parameter: physical_demand.weight
+        - adjustment: add_water_proximity_bonus
+          reason_zh: "夏季增加亲水场所偏好"
+          reason_en: "Summer adds water proximity preference"
+          delta: +0.15
+          parameter: atmosphere.water_proximity
+      winter:
+        - adjustment: increase_indoor_affinity
+          reason_zh: "冬季增加室内活动偏好"
+          reason_en: "Winter increases indoor activity preference"
+          delta: +0.1
+          parameter: spatial_type.indoor_weight
+      autumn:
+        - adjustment: optimal_outdoor_boost
+          reason_zh: "秋季适宜户外，轻微提升户外亲和度"
+          reason_en: "Autumn is optimal for outdoor, mild outdoor affinity boost"
+          delta: +0.05
+          parameter: spatial_type.outdoor_weight
+      spring:
+        - adjustment: nature_affinity_boost
+          reason_zh: "春季自然环境亲和度提升"
+          reason_en: "Spring boosts nature affinity"
+          delta: +0.05
+          parameter: atmosphere.nature_affinity
+
+    slow_walk:
+      name_zh: "慢走路线"
+      winter:
+        - adjustment: shorten_max_duration
+          reason_zh: "冬季缩短建议最大时长"
+          reason_en: "Winter shortens recommended max duration"
+          delta: -15
+          parameter: expected_duration_minutes.max
+          unit: minutes
+        - adjustment: increase_indoor_affinity
+          reason_zh: "冬季增加室内休息点偏好"
+          reason_en: "Winter increases indoor rest stop preference"
+          delta: +0.1
+          parameter: spatial_type.indoor_weight
+      spring:
+        - adjustment: nature_affinity_boost
+          reason_zh: "春季增加自然环境亲和度"
+          reason_en: "Spring adds nature affinity bonus"
+          delta: +0.1
+          parameter: atmosphere.nature_affinity
+      summer:
+        - adjustment: heat_shade_preference
+          reason_zh: "夏季偏好遮荫路线"
+          reason_en: "Summer prefers shaded routes"
+          delta: +0.1
+          parameter: atmosphere.shade_preference
+
+    social_hub:
+      name_zh: "社交空间"
+      winter:
+        - adjustment: indoor_social_boost
+          reason_zh: "冬季室内社交需求轻微上升"
+          reason_en: "Winter slightly boosts indoor social demand"
+          delta: +0.05
+          parameter: social_pressure.weight
+      notes: "Social hub is relatively season-independent"
+      seasonal_variance: low
+
+    quiet_cafe:
+      name_zh: "安静咖啡馆"
+      rainy_seasons:
+        - adjustment: rainy_day_affinity_boost
+          reason_zh: "雨天增加咖啡馆亲和度"
+          reason_en: "Rainy days increase cafe affinity"
+          delta: +0.1
+          parameter: atmosphere.cozy_weight
+          trigger: "precipitation > threshold"
+      summer:
+        - adjustment: cold_beverage_preference
+          reason_zh: "夏季增加冷饮偏好"
+          reason_en: "Summer adds cold beverage preference"
+          delta: +0.05
+          parameter: atmosphere.beverage_temperature
+
+    cozy_rest:
+      name_zh: "舒适休息空间"
+      winter:
+        - adjustment: higher_affinity
+          reason_zh: "冬季舒适休息空间亲和度显著提升"
+          reason_en: "Winter significantly boosts cozy rest affinity"
+          delta: +0.15
+          parameter: overall_affinity_boost
+      spring:
+        - adjustment: lower_affinity
+          reason_zh: "春季户外吸引力上升，室内休息需求降低"
+          reason_en: "Spring outdoor appeal increases, indoor rest demand decreases"
+          delta: -0.1
+          parameter: overall_affinity_boost
+      summer:
+        - adjustment: lower_affinity
+          reason_zh: "夏季社交和户外活动偏好上升"
+          reason_en: "Summer social and outdoor preference increases"
+          delta: -0.05
+          parameter: overall_affinity_boost
+
+    cultural_exploration:
+      name_zh: "文化探索"
+      rain:
+        - adjustment: reduce_outdoor_cultural
+          reason_zh: "雨天减少户外文化场所推荐"
+          reason_en: "Rain reduces outdoor cultural site recommendations"
+          delta: -0.1
+          parameter: spatial_type.outdoor_weight
+          trigger: "precipitation > threshold"
+      notes: "Cultural exploration is relatively season-independent"
+      seasonal_variance: low
+
+  seasonal_transition_period:
+    description_zh: "季节转换过渡期"
+    description_en: "Gradual transition between seasons"
+    duration_days: 14
+    behavior: "Weight shift is gradual over 14 days, not abrupt"
+    implementation: "Linear interpolation between previous and next season weights"
+    formula: "weight(t) = weight_prev + (weight_next - weight_prev) * (t / 14)"
+    where: "t = days since season boundary (0 to 14)"
+
+# ============================================================
+# Section 5.5: Scene Evolution Feedback Loop
+# 场景演化反馈循环
+# ============================================================
+
+evolution_feedback_loop:
+
+  description_zh: "基于持续数据反馈的场景参数自动演化机制"
+  description_en: "Automatic scene parameter evolution based on continuous data feedback"
+
+  frequency:
+    name_zh: "分析频率"
+    name_en: "Analysis frequency"
+    cycle: monthly
+    analysis_window: "trailing 30 days"
+    min_sessions_required: 100
+
+  data_source:
+    description_zh: "数据来源"
+    description_en: "Data source for evolution analysis"
+    source: "Aggregate outcome data from all sessions using this scene"
+    privacy: "Anonymized, no individual user data retained"
+    min_sessions: 100
+    aggregation_level: "scene-level statistics (mean, std_dev, distribution)"
+    data_points:
+      - "outcome_satisfaction_score"
+      - "actual_duration vs expected_duration"
+      - "user_return_rate"
+      - "recommendation_acceptance_rate"
+      - "place_rating (post-visit)"
+
+  adjustment_areas:
+
+    atmosphere_requirements:
+      name_zh: "氛围需求权重"
+      name_en: "Atmosphere requirements weights"
+      description_zh: "根据实际产生更好结果的氛围调整权重"
+      description_en: "Shift weights based on which atmospheres produce better outcomes"
+      adjustable_fields:
+        - atmosphere_group_weights
+        - atmosphere_intensity_scores
+      example: "If 'warm' atmosphere yields better outcomes than 'soft_lighting' for quiet_cafe, increase warm weight"
+
+    need_dimensions:
+      name_zh: "需求维度分数"
+      name_en: "Need dimension scores"
+      description_zh: "根据实际被满足的需求调整维度分数"
+      description_en: "Shift scores based on which needs are actually satisfied"
+      adjustable_fields:
+        - recovery_score
+        - exploration_score
+        - connection_score
+        - release_score
+      example: "If cozy_rest users report higher 'connection' than expected, increase connection score"
+
+    archetype_bridge_coverage:
+      name_zh: "原型桥接映射置信度"
+      name_en: "Archetype bridge mapping confidence"
+      description_zh: "根据结果对齐度更新映射置信度"
+      description_en: "Update mapping confidence based on outcome alignment"
+      adjustable_fields:
+        - archetype_to_scene_affinity_scores
+        - emotion_to_scene_routing_confidence
+      example: "If fatigue → cozy_rest produces better outcomes than fatigue → quiet_cafe, adjust routing"
+
+  adjustment_bounds:
+    description_zh: "每周期调整幅度上限"
+    description_en: "Maximum adjustment magnitude per cycle"
+    max_delta_per_parameter: 0.05
+    max_parameters_adjusted_per_cycle: 5
+    direction: "Both positive and negative (range: +/- 0.05)"
+    constraint: "Cumulative drift over 6 months capped at +/- 0.15"
+
+  governance_constraints:
+
+    no_orientation_drift:
+      name_zh: "禁止导向漂移"
+      name_en: "No orientation drift"
+      description_zh: "场景不得改变其主导氛围组（如 safety → connection）"
+      description_en: "A scene cannot change its dominant atmosphere group without human review"
+      severity: critical
+      detection: "Compare dominant atmosphere group before and after adjustment"
+      example: "quiet_cafe cannot drift from 'safety' atmosphere to 'connection' atmosphere"
+      action_on_violation: "Block adjustment, flag for human review"
+
+    no_dimension_flip:
+      name_zh: "禁止维度翻转"
+      name_en: "No dimension flip"
+      description_zh: "场景不得翻转维度极性（如 stimulation calm → vibrant）"
+      description_en: "A scene cannot reverse a dimension value without human review"
+      severity: critical
+      detection: "Compare dimension vocabulary index before and after adjustment"
+      vocabulary_ordering:
+        stimulation: [quiet, calm, moderate, vibrant]
+        social_pressure: [solo_friendly, low, mixed, social, crowded]
+        recovery_alignment: [draining, neutral, restoring]
+        decision_weight: [zero_effort, low, medium, planning]
+        physical_demand: [sedentary, light, active]
+      rule: "Direction of dimension change cannot reverse relative to vocabulary ordering"
+      action_on_violation: "Block adjustment, flag for human review"
+
+    rollback_capability:
+      name_zh: "自动回滚"
+      name_en: "Auto-rollback"
+      description_zh: "月度调整若降低结果质量 >= 0.1，自动回滚"
+      description_en: "If monthly adjustment reduces outcome quality by >= 0.1, auto-revert"
+      trigger: "outcome_quality_after < outcome_quality_before - 0.1"
+      evaluation_window: "14 days post-adjustment"
+      action: "Revert all parameter changes from this cycle"
+      preservation: "Log attempted changes and failure reason for future analysis"
+
+  health_indicators:
+
+    scene_utilization_rate:
+      name_zh: "场景使用率"
+      name_en: "Scene utilization rate"
+      metric: "selections per month"
+      thresholds:
+        healthy:
+          min: 50
+          label_zh: "健康"
+        warning:
+          range: [20, 50]
+          label_zh: "警告"
+          action: "Monitor, investigate if sustained for 2+ months"
+        critical:
+          max: 20
+          label_zh: "危急"
+          action: "Flag for deprecation review if sustained for 3+ months"
+
+    outcome_trend:
+      name_zh: "结果趋势"
+      name_en: "Outcome trend"
+      metric: "3-month rolling average of outcomes"
+      directions:
+        - direction: improving
+          label_zh: "改善"
+          action: "Continue current parameters"
+        - direction: stable
+          label_zh: "稳定"
+          action: "Continue current parameters"
+        - direction: declining
+          label_zh: "下降"
+          action: "Trigger evolution analysis, investigate root cause"
+      significant_change_threshold: 0.1
+
+    diversity_index:
+      name_zh: "多样性指数"
+      name_en: "Diversity index"
+      description_zh: "使用该场景的不同情绪类型数量"
+      description_en: "How many different emotion types use this scene"
+      metric: "count(distinct primary_emotion) using this scene per month"
+      thresholds:
+        healthy:
+          min: 5
+          label_zh: "健康"
+        warning:
+          range: [2, 5]
+          label_zh: "警告"
+          action: "Scene may be too narrow, investigate emotion coverage"
+        critical:
+          max: 2
+          label_zh: "危急"
+          action: "Scene serves too few emotions, consider merging with similar scene"
+
+# ============================================================
+# Monitoring Metrics Summary
+# 各状态监控指标汇总
+# ============================================================
+
+monitoring_metrics_summary:
+
+  description_zh: "场景全生命周期监控指标定义"
+  description_en: "Comprehensive monitoring metrics across all lifecycle states"
+
+  metrics:
+    - metric_id: MM-001
+      name: selection_frequency
+      name_zh: "选择频率"
+      type: count_per_day
+      tracked_in_states: [validated, active, evolving, deprecated]
+      thresholds:
+        active_healthy: ">= 2 per day"
+        active_warning: "< 2 per day for 30 days"
+        active_critical: "< 0.1 per day for 90 days"
+      source: "session_outcome aggregation"
+
+    - metric_id: MM-002
+      name: staleness_days
+      name_zh: "停滞天数"
+      type: days_since_last_selection
+      tracked_in_states: [draft, validated, active, evolving, deprecated]
+      thresholds:
+        draft_expire: 90
+        active_flag: 30
+        active_review: 60
+        active_deprecate: 90
+      source: "selection event log"
+
+    - metric_id: MM-003
+      name: outcome_quality
+      name_zh: "结果质量"
+      type: float_0_to_1
+      tracked_in_states: [validated, active, evolving]
+      baseline: "cross-scene median outcome score"
+      thresholds:
+        above_baseline: ">= baseline"
+        below_baseline_warning: "< baseline - 0.05"
+        below_baseline_critical: "< baseline - 0.1"
+      source: "post-session outcome measurement"
+
+    - metric_id: MM-004
+      name: user_satisfaction
+      name_zh: "用户满意度"
+      type: float_0_to_1
+      tracked_in_states: [active, evolving]
+      sources:
+        - explicit_feedback: "Post-visit rating (1-5 normalized)"
+        - implicit_signals: "Duration match, return rate, recommendation acceptance"
+      composite_formula: "0.6 * explicit + 0.4 * implicit"
+      thresholds:
+        healthy: ">= 0.7"
+        warning: "0.5 - 0.7"
+        critical: "< 0.5"

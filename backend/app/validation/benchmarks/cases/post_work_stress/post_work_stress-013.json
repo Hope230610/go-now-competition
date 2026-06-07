@@ -1,0 +1,18 @@
+{
+  "id": "POST_WORK_STRESS-013",
+  "scene_type": "post_work_stress",
+  "user_input": "被裁员的消息吓到了，现在心慌慌的",
+  "emotion_tag": "panic",
+  "difficulty": "hard",
+  "constraints": {
+    "budget_yuan": 30,
+    "duration_minutes": 60,
+    "companions": "solo"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

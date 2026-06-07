@@ -1,0 +1,20 @@
+{
+  "id": "SOLO_RELAX-020",
+  "scene_type": "solo_relax",
+  "user_input": "想找个地方做瑜伽或者冥想",
+  "emotion_tag": "zen",
+  "difficulty": "hard",
+  "constraints": {
+    "budget_yuan": 100,
+    "duration_minutes": 90,
+    "companions": "solo",
+    "queue_tolerance": "none"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park",
+      "spa"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

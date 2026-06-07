@@ -1,0 +1,18 @@
+{
+  "id": "POST_WORK_STRESS-004",
+  "scene_type": "post_work_stress",
+  "user_input": "工作一整天好累，想吃点好的犒劳自己",
+  "emotion_tag": "tired",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 200,
+    "duration_minutes": 90,
+    "queue_tolerance": "low"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "restaurant"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}

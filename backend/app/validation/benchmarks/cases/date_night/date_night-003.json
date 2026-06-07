@@ -1,0 +1,21 @@
+{
+  "id": "DATE_NIGHT-003",
+  "scene_type": "date_night",
+  "user_input": "纪念日想给对方一个惊喜",
+  "emotion_tag": "excited",
+  "difficulty": "hard",
+  "constraints": {
+    "budget_yuan": 500,
+    "duration_minutes": 300,
+    "companions": "couple"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "restaurant"
+    ],
+    "forbidden_scene_types": [
+      "bar"
+    ],
+    "min_emotion_fit_score": 0.7
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "RAINY_DAY-014",
+  "scene_type": "rainy_day",
+  "user_input": "下雨天特别想找个安静的地方冥想",
+  "emotion_tag": "contemplative",
+  "difficulty": "hard",
+  "constraints": {
+    "budget_yuan": 50,
+    "duration_minutes": 60,
+    "weather": "rainy",
+    "companions": "solo",
+    "queue_tolerance": "none"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "spa",
+      "cafe"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "total_scenarios": 10,
+  "convergence_passed": 7,
+  "convergence_rate": 0.7,
+  "avg_events_to_convergence": 5.9,
+  "per_scenario": [
+    {
+      "scenario_id": "conv-cafe-lover",
+      "convergence_passed": true,
+      "target_weight_actual": 0.8708,
+      "target_weight_expected": 0.7,
+      "stabilized": true,
+      "final_weights": {
+        "cafe": 0.8708,
+        "park": 0.4437,
+        "restaurant": 0.575
+      }
+    },
+    {
+      "scenario_id": "conv-park-explorer",
+      "convergence_passed": true,
+      "target_weight_actual": 0.8708,
+      "target_weight_expected": 0.7,
+      "stabilized": true,
+      "final_weights": {
+        "park": 0.8708,
+        "museum": 0.4437,
+        "cafe": 0.38
+      }
+    },
+    {
+      "scenario_id": "div-mixed-preferences",
+      "convergence_passed": false,
+      "target_weight_actual": 0.476,
+      "target_weight_expected": 0.7,
+      "stabilized": false,
+      "final_weights": {
+        "cafe": 0.476,
+        "park": 0.6371,
+        "museum": 0.645,
+        "restaurant": 0.6956
+      }
+    },
+    {
+      "scenario_id": "conv-restaurant-lover",
+      "convergence_passed": true,
+      "target_weight_actual": 0.8561,
+      "target_weight_expected": 0.7,
+      "stabilized": true,
+      "final_weights": {
+        "cafe": 0.4,
+        "park": 0.3,
+        "restaurant": 0.8561
+      }
+    },
+    {
+      "scenario_id": "conv-museum-culture",
+      "convergence_passed": true,
+      "target_weight_actual": 0.9243,
+      "target_weight_expected": 0.65,
+      "stabilized": true,
+      "final_weights": {
+        "museum": 0.9243,
+        "park": 0.5,
+        "bookstore": 0.4437
+      }
+    },
+    {
+      "scenario_id": "conv-spa-selfcare",
+      "convergence_passed": true,
+      "target_weight_actual": 0.8629,
+      "target_weight_expected": 0.65,
+      "stabilized": true,
+      "final_weights": {
+        "cafe": 0.575,
+        "spa": 0.8629,
+        "park": 0.38
+      }
+    },
+    {
+      "scenario_id": "div-browser",
+      "convergence_passed": false,
+      "target_weight_actual": 0.2933,
+      "target_weight_expected": 0.7,
+      "stabilized": true,
+      "final_weights": {
+        "cafe": 0.2933,
+        "park": 0.2933,
+        "museum": 0.38,
+        "restaurant": 0.38,
+        "spa": 0.5
+      }
+    },
+    {
+      "scenario_id": "conv-couple-date",
+      "convergence_passed": true,
+      "target_weight_actual": 0.9138,
+      "target_weight_expected": 0.65,
+      "stabilized": true,
+      "final_weights": {
+        "restaurant": 0.9138,
+        "cafe": 0.8178,
+        "park": 0.38
+      }
+    },
+    {
+      "scenario_id": "conv-solo-walker",
+      "convergence_passed": true,
+      "target_weight_actual": 0.9249,
+      "target_weight_expected": 0.7,
+      "stabilized": true,
+      "final_weights": {
+        "park": 0.9249,
+        "cafe": 0.4
+      }
+    },
+    {
+      "scenario_id": "div-erratic",
+      "convergence_passed": false,
+      "target_weight_actual": 0.1854,
+      "target_weight_expected": 0.7,
+      "stabilized": true,
+      "final_weights": {
+        "cafe": 0.1854,
+        "park": 0.2307,
+        "museum": 0.2307,
+        "restaurant": 0.2307,
+        "spa": 0.2933
+      }
+    }
+  ]
+}

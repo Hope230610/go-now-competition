@@ -1,0 +1,20 @@
+{
+  "id": "RAINY_DAY-003",
+  "scene_type": "rainy_day",
+  "user_input": "下雨天想找个暖暖的咖啡馆看书",
+  "emotion_tag": "cozy",
+  "difficulty": "easy",
+  "constraints": {
+    "budget_yuan": 50,
+    "duration_minutes": 150,
+    "weather": "rainy",
+    "companions": "solo"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "cafe",
+      "bookstore"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

@@ -1,0 +1,221 @@
+# Go Now — Archetype Taxonomy: Tier 2 Clusters
+# Behavioral clusters within each emotional orientation
+# schema_version: taxonomy_clusters_v1
+
+schema_version: "taxonomy_clusters_v1"
+
+# ============================================================
+# Tier 2: Behavioral Clusters
+# ============================================================
+# Each cluster groups archetypes by behavioral similarity
+# within an emotional orientation.
+#
+# Usage: Governance validation, explainability grouping, audit trail.
+# NOT used at runtime for scoring or filtering.
+
+clusters:
+
+  # -- recovery_oriented clusters --
+  restorative_low_stim:
+    orientation: recovery_oriented
+    name_zh: "低刺激恢复"
+    description: "Restorative environments with minimal stimulation"
+    dimension_profile:
+      stimulation: [quiet, calm]
+      recovery_alignment: restoring
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 3
+      required_recovery_alignment: restoring
+
+  restorative_sensory:
+    orientation: recovery_oriented
+    name_zh: "感官恢复"
+    description: "Restorative environments with gentle sensory input"
+    dimension_profile:
+      stimulation: [calm, moderate]
+      recovery_alignment: restoring
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 2
+      required_recovery_alignment: restoring
+
+  restorative_social_gentle:
+    orientation: recovery_oriented
+    name_zh: "温和社交恢复"
+    description: "Low-pressure social environments for recovery"
+    dimension_profile:
+      social_pressure: [low, mixed]
+      recovery_alignment: restoring
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 2
+
+  # -- stimulation_seeking clusters --
+  stimulation_cultural:
+    orientation: stimulation_seeking
+    name_zh: "文化刺激"
+    description: "Cultural and intellectual stimulation"
+    dimension_profile:
+      stimulation: [moderate, vibrant]
+      decision_weight: [low, medium]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 3
+
+  stimulation_dynamic:
+    orientation: stimulation_seeking
+    name_zh: "动态刺激"
+    description: "Active, dynamic stimulation environments"
+    dimension_profile:
+      stimulation: [vibrant]
+      physical_demand: [light, active]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 2
+
+  stimulation_exploration:
+    orientation: stimulation_seeking
+    name_zh: "探索刺激"
+    description: "Novelty-seeking exploration environments"
+    dimension_profile:
+      stimulation: [moderate, vibrant]
+      decision_weight: [medium, planning]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 2
+
+  # -- grounding clusters --
+  grounding_movement:
+    orientation: grounding
+    name_zh: "运动接地"
+    description: "Physical movement for grounding"
+    dimension_profile:
+      physical_demand: [light, active]
+      stimulation: [quiet, calm]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 3
+
+  grounding_sensory:
+    orientation: grounding
+    name_zh: "感官接地"
+    description: "Sensory-focused grounding (texture, sound, nature)"
+    dimension_profile:
+      stimulation: [calm, moderate]
+      physical_demand: [sedentary, light]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 2
+
+  grounding_nature:
+    orientation: grounding
+    name_zh: "自然接地"
+    description: "Nature-based grounding"
+    dimension_profile:
+      tags_must_include: [outdoor, nature]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 2
+
+  # -- movement clusters --
+  movement_exploration:
+    orientation: movement
+    name_zh: "探索运动"
+    description: "Active exploration and adventure"
+    dimension_profile:
+      physical_demand: [active]
+      stimulation: [moderate, vibrant]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 3
+
+  movement_routine:
+    orientation: movement
+    name_zh: "常规运动"
+    description: "Familiar physical activity"
+    dimension_profile:
+      physical_demand: [light, active]
+      decision_weight: [zero_effort, low]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 2
+
+  movement_social:
+    orientation: movement
+    name_zh: "社交运动"
+    description: "Physical activity with social component"
+    dimension_profile:
+      physical_demand: [light, active]
+      social_pressure: [low, mixed, social]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 2
+
+  # -- social_connection clusters --
+  social_ambient:
+    orientation: social_connection
+    name_zh: "氛围社交"
+    description: "Low-pressure social environments"
+    dimension_profile:
+      social_pressure: [mixed, social]
+      stimulation: [calm, moderate]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 3
+
+  social_active:
+    orientation: social_connection
+    name_zh: "活跃社交"
+    description: "Active social engagement"
+    dimension_profile:
+      social_pressure: [social, crowded]
+      stimulation: [moderate, vibrant]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 2
+
+  social_gentle:
+    orientation: social_connection
+    name_zh: "温和社交"
+    description: "Gentle, low-stakes social interaction"
+    dimension_profile:
+      social_pressure: [low, mixed]
+      decision_weight: [zero_effort, low]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 2
+
+  # -- solitude clusters --
+  solitude_indoor:
+    orientation: solitude
+    name_zh: "室内独处"
+    description: "Indoor solitary environments"
+    dimension_profile:
+      social_pressure: [solo_friendly, low]
+      tags_must_include: [solo_friendly]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 3
+
+  solitude_outdoor:
+    orientation: solitude
+    name_zh: "户外独处"
+    description: "Outdoor solitary environments"
+    dimension_profile:
+      social_pressure: [solo_friendly]
+      tags_must_include: [outdoor]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 2
+
+  solitude_creative:
+    orientation: solitude
+    name_zh: "创意独处"
+    description: "Solitary creative or intellectual activity"
+    dimension_profile:
+      social_pressure: [solo_friendly, low]
+      cognitive_demand: [low, moderate]
+    governance_rules:
+      min_archetypes: 1
+      max_archetypes: 2

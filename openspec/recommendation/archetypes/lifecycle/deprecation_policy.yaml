@@ -1,0 +1,152 @@
+# Go Now — Archetype Deprecation Policy
+# Rules for deprecating and removing archetypes
+# schema_version: deprecation_policy_v1
+
+schema_version: "deprecation_policy_v1"
+
+# ============================================================
+# Deprecation Triggers
+# ============================================================
+triggers:
+  staleness:
+    description: "Archetype has not been selected in N days"
+    auto: true
+    conditions:
+      flag_threshold_days: 30
+      review_threshold_days: 60
+      deprecation_threshold_days: 90
+    action: auto_deprecate
+
+  safety_review:
+    description: "Archetype flagged for safety concerns"
+    auto: false
+    source: "monitoring anomaly detection or manual report"
+    action: manual_deprecate
+
+  conflict_resolution:
+    description: "Archetype superseded by a new archetype"
+    auto: false
+    source: "taxonomy review or new archetype activation"
+    action: manual_deprecate
+
+  manual_decision:
+    description: "Developer decides to remove archetype"
+    auto: false
+    source: "manual action"
+    action: manual_deprecate
+
+# ============================================================
+# Deprecation Process
+# ============================================================
+process:
+  step_1:
+    action: "Move archetype to Deprecated state"
+    requirements:
+      - deprecation_reason_recorded: true
+      - replacement_archetype_documented: true
+      - audit_log_entry_created: true
+
+  step_2:
+    action: "Remove from SpecRegistry scoring pool"
+    effect: "Archetype no longer scored at runtime"
+    timing: "Next SpecRegistry reload"
+
+  step_3:
+    action: "Begin 30-day cooldown period"
+    duration_days: 30
+    purpose: "Allow downstream systems to adapt"
+
+  step_4:
+    action: "Archive YAML file"
+    source: "openspec/recommendation/archetypes/"
+    destination: "openspec/recommendation/archetypes/archive/"
+    preserve: "trace_data, monitoring_logs"
+
+  step_5:
+    action: "Update taxonomy references"
+    effect: "Remove from Tier 2 cluster listing"
+    verify: "No remaining references in active specs"
+
+# ============================================================
+# Deprecation Requirements
+# ============================================================
+requirements:
+  mandatory:
+    - deprecation_reason: "Why is this archetype being deprecated?"
+    - replacement_documented: "Which active archetype replaces this one?"
+    - audit_log_entry: "Log entry with timestamp and reason"
+    - cooldown_period: "30 days minimum before removal"
+
+  optional:
+    - migration_guide: "How to handle in-flight requests using this archetype"
+    - user_notification: "If users have seen this archetype, notify them"
+
+# ============================================================
+# Cooldown Rules
+# ============================================================
+cooldown:
+  duration_days: 30
+
+  during_cooldown:
+    scoring: disabled
+    expression: disabled
+    trace_preservation: enabled
+    monitoring: continues
+
+  after_cooldown:
+    action: "Archive and remove"
+    archive_location: "openspec/recommendation/archetypes/archive/"
+    trace_retention: "Indefinite (archived, not deleted)"
+
+# ============================================================
+# Emergency Deprecation
+# ============================================================
+emergency:
+  description: "Immediate deprecation for critical safety issues"
+  trigger: "Safety violation in production"
+  process:
+    - immediate_suspension: true
+    - cooldown_period: 0  # Skip cooldown
+    - manual_review_required: true
+    - incident_report: required
+
+# ============================================================
+# Suspended State Rules
+# ============================================================
+suspension:
+  max_duration_days: 90
+
+  after_max_duration:
+    action: "Auto-deprecate"
+    reason: "Suspension exceeded maximum duration"
+
+  reactivation:
+    requires:
+      - reason_resolved: true
+      - re_validation_not_required: true  # Dimensions unchanged
+      - audit_log_entry: true
+    effect: "Archetype returns to Active state"
+
+# ============================================================
+# Archive Structure
+# ============================================================
+archive:
+  location: "openspec/recommendation/archetypes/archive/"
+  naming: "{archetype_id}_deprecated_{YYYY-MM-DD}.yaml"
+  preserved_fields:
+    - id
+    - name_zh
+    - dimensions
+    - emotional_tags
+    - safety_profile
+    - tags
+    - taxonomy_tier1
+    - taxonomy_tier2
+    - deprecation_metadata
+
+  deprecation_metadata:
+    - deprecated_date
+    - deprecation_reason
+    - replacement_archetype_id
+    - selection_count_at_deprecation
+    - days_since_last_selection

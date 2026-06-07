@@ -1,0 +1,19 @@
+{
+  "poi_id": "book-002",
+  "poi_name": "旧书店",
+  "poi_category": "bookstore",
+  "reviews": [
+    "淘旧书很有意思",
+    "老板很懂书",
+    "人很少很安静",
+    "有种穿越时空的感觉"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.9,
+    "crowd_score": 0.1,
+    "wait_risk": 0.05,
+    "solo_friendly": 0.9,
+    "date_friendly": 0.3,
+    "recovery_value": 0.8
+  }
+}

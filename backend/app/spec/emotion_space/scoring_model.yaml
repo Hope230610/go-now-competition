@@ -1,0 +1,32 @@
+# Go Now — Scoring Model
+# 原型匹配评分模型
+# schema_version: scoring_model_v1
+
+schema_version: "scoring_model_v1"
+
+scoring:
+  exact_match:
+    points: 2
+    description: "Archetype dimension exactly matches target range"
+
+  partial_match:
+    points: 1
+    description: "Archetype dimension is adjacent to target range"
+
+  mismatch:
+    points: -3
+    description: "Archetype dimension is outside target range"
+
+  hard_invariant_violation:
+    points: -999
+    description: "Violates a runtime invariant"
+
+tie_breaking:
+  priority_order:
+    - recovery_alignment
+    - social_pressure
+    - decision_weight
+    - stimulation
+    - physical_demand
+
+  final_tiebreaker: "archetype with fewest mismatches wins"

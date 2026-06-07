@@ -1,0 +1,172 @@
+# Go Now — Emotion Cognitive Attributes Model
+# 每个情绪包含结构化认知属性，用于运行时推理
+# schema_version: cognitive_v2
+
+schema_version: "cognitive_v2"
+
+# 认知属性维度定义
+cognitive_dimensions:
+  energy_level:
+    type: enum
+    values: [depleted, low, moderate, high, vibrant]
+    ordering: [depleted < low < moderate < high < vibrant]
+    description: 当前可用能量
+
+  social_tolerance:
+    type: enum
+    values: [none, minimal, moderate, high, craving]
+    ordering: [none < minimal < moderate < high < craving]
+    description: 社交互动意愿
+
+  movement_capacity:
+    type: enum
+    values: [none, minimal, mild, moderate, active]
+    ordering: [none < minimal < mild < moderate < active]
+    description: 身体活动能力
+
+  stimulation_tolerance:
+    type: enum
+    values: [minimal, low, moderate, high]
+    ordering: [minimal < low < moderate < high]
+    description: 外部刺激接受度
+
+  recovery_need:
+    type: enum
+    values: [none, mild, moderate, high, critical]
+    ordering: [none < mild < moderate < high < critical]
+    description: 恢复需求强度
+
+  decision_tolerance:
+    type: enum
+    values: [none, minimal, low, moderate, high]
+    ordering: [none < minimal < low < moderate < high]
+    description: 决策能力/意愿
+
+  preferred_environment:
+    type: list
+    item_type: enum
+    values: [quiet, familiar, bright, social, dynamic, structured, free]
+
+# 情绪认知档案
+emotions:
+  - id: fatigue
+    labels: ["疲惫", "累", "好累", "没精神", "困", "倦怠"]
+    prompt_vocabulary: "身体疲惫、精神倦怠"
+    cognitive_profile:
+      energy_level: low
+      social_tolerance: minimal
+      movement_capacity: mild
+      stimulation_tolerance: low
+      recovery_need: high
+      decision_tolerance: minimal
+      preferred_environment: [quiet, familiar]
+
+  - id: stress
+    labels: ["压力大", "焦虑", "紧张", "烦躁", "心烦"]
+    prompt_vocabulary: "精神压力、焦虑紧张"
+    cognitive_profile:
+      energy_level: moderate
+      social_tolerance: minimal
+      movement_capacity: moderate
+      stimulation_tolerance: low
+      recovery_need: moderate
+      decision_tolerance: low
+      preferred_environment: [quiet, structured]
+
+  - id: boredom
+    labels: ["无聊", "没意思", "闲得慌", "闷", "没劲"]
+    prompt_vocabulary: "百无聊赖、渴望新鲜感"
+    cognitive_profile:
+      energy_level: moderate
+      social_tolerance: moderate
+      movement_capacity: active
+      stimulation_tolerance: high
+      recovery_need: none
+      decision_tolerance: high
+      preferred_environment: [dynamic, bright]
+
+  - id: sadness
+    labels: ["难过", "失落", "心情不好", "伤心", "沮丧"]
+    prompt_vocabulary: "情绪低落、内心伤感"
+    cognitive_profile:
+      energy_level: low
+      social_tolerance: minimal
+      movement_capacity: mild
+      stimulation_tolerance: low
+      recovery_need: high
+      decision_tolerance: minimal
+      preferred_environment: [quiet, familiar]
+
+  - id: excitement
+    labels: ["兴奋", "开心", "心情好", "想出去浪", "嗨"]
+    prompt_vocabulary: "兴致高涨、充满期待"
+    cognitive_profile:
+      energy_level: vibrant
+      social_tolerance: high
+      movement_capacity: active
+      stimulation_tolerance: high
+      recovery_need: none
+      decision_tolerance: high
+      preferred_environment: [dynamic, bright, social]
+
+  - id: loneliness
+    labels: ["孤独", "一个人", "想找人", "寂寞", "空虚"]
+    prompt_vocabulary: "独处寂寞、渴望连接"
+    cognitive_profile:
+      energy_level: moderate
+      social_tolerance: craving
+      movement_capacity: moderate
+      stimulation_tolerance: moderate
+      recovery_need: none
+      decision_tolerance: moderate
+      preferred_environment: [social, familiar]
+
+  - id: restlessness
+    labels: ["坐不住", "想动", "待不住", "心烦意乱", "躁"]
+    prompt_vocabulary: "焦躁不安、渴望行动"
+    cognitive_profile:
+      energy_level: high
+      social_tolerance: moderate
+      movement_capacity: active
+      stimulation_tolerance: high
+      recovery_need: none
+      decision_tolerance: moderate
+      preferred_environment: [dynamic, free]
+
+# 强度调整规则
+intensity_adjustments:
+  rules:
+    - condition: "intensity >= 8"
+      adjustments:
+        energy_level: "decrease_one_level"
+        decision_tolerance: "decrease_one_level"
+        recovery_need: "increase_one_level"
+    - condition: "intensity <= 3"
+      adjustments:
+        energy_level: "increase_one_level"
+        recovery_need: "decrease_one_level"
+
+# 强度语义
+intensity:
+  scale: [1, 10]
+  semantics:
+    low: [1, 3]
+    medium: [4, 6]
+    high: [7, 8]
+    extreme: [9, 10]
+
+constraints:
+  max_emotions_per_analysis: 1
+  primary_emotion_required: true
+  secondary_emotion_optional: true
+  intensity_must_be_integer: true
+
+# 本体论引用
+# 指向情绪本体体系的其他组成文件
+ontology_references:
+  description: "情绪本体体系文件引用"
+  description_en: "Emotion ontology file references"
+  hierarchy: "emotion_hierarchy.yaml"
+  compound_rules: "compound_emotion_rules.yaml"
+  intensity_modulation: "intensity_modulation.yaml"
+  temporal_variants: "temporal_variants.yaml"

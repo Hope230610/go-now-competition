@@ -1,0 +1,19 @@
+{
+  "id": "RAINY_DAY-008",
+  "scene_type": "rainy_day",
+  "user_input": "下雨天想找个有落地窗的地方看雨",
+  "emotion_tag": "poetic",
+  "difficulty": "hard",
+  "constraints": {
+    "budget_yuan": 60,
+    "duration_minutes": 90,
+    "weather": "rainy",
+    "companions": "solo"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "cafe"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

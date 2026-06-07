@@ -1,0 +1,19 @@
+{
+  "poi_id": "cafe-003",
+  "poi_name": "24小时书咖",
+  "poi_category": "cafe",
+  "reviews": [
+    "深夜也能来，很安静",
+    "可以看书可以喝咖啡",
+    "一个人来完全没压力",
+    "灯光柔和不刺眼"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.9,
+    "crowd_score": 0.15,
+    "wait_risk": 0.05,
+    "solo_friendly": 0.95,
+    "date_friendly": 0.3,
+    "recovery_value": 0.85
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "poi_id": "park-007",
+  "poi_name": "大沙河公园",
+  "poi_category": "park",
+  "reviews": [
+    "沿河步道很舒服",
+    "傍晚人不多",
+    "可以看夕阳",
+    "很安静"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.75,
+    "crowd_score": 0.3,
+    "wait_risk": 0.05,
+    "solo_friendly": 0.8,
+    "date_friendly": 0.6,
+    "recovery_value": 0.75
+  }
+}

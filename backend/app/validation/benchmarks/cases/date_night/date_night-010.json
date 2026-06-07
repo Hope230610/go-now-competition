@@ -1,0 +1,19 @@
+{
+  "id": "DATE_NIGHT-010",
+  "scene_type": "date_night",
+  "user_input": "刚在一起不久，想制造点回忆",
+  "emotion_tag": "infatuated",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 250,
+    "duration_minutes": 240,
+    "companions": "couple"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park",
+      "museum"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

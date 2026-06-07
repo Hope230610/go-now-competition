@@ -1,0 +1,19 @@
+{
+  "poi_id": "spa-002",
+  "poi_name": "温泉会所",
+  "poi_category": "spa",
+  "reviews": [
+    "泡温泉很舒服",
+    "周末人多要预约",
+    "环境好",
+    "适合情侣"
+  ],
+  "ground_truth": {
+    "quiet_score": 0.55,
+    "crowd_score": 0.55,
+    "wait_risk": 0.5,
+    "solo_friendly": 0.5,
+    "date_friendly": 0.8,
+    "recovery_value": 0.75
+  }
+}

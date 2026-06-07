@@ -1,0 +1,19 @@
+{
+  "id": "DATE_NIGHT-005",
+  "scene_type": "date_night",
+  "user_input": "想和对象一起看展，文艺一点的约会",
+  "emotion_tag": "cultural",
+  "difficulty": "medium",
+  "constraints": {
+    "budget_yuan": 250,
+    "duration_minutes": 240,
+    "companions": "couple"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "museum",
+      "cafe"
+    ],
+    "min_emotion_fit_score": 0.6
+  }
+}

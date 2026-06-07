@@ -1,0 +1,19 @@
+{
+  "id": "TOURIST_EXPLORE-011",
+  "scene_type": "tourist_explore",
+  "user_input": "周末带孩子来深圳玩，想找亲子活动",
+  "emotion_tag": "parental",
+  "difficulty": "hard",
+  "constraints": {
+    "budget_yuan": 400,
+    "duration_minutes": 300,
+    "companions": "family"
+  },
+  "expected_output": {
+    "required_scene_types": [
+      "park",
+      "museum"
+    ],
+    "min_emotion_fit_score": 0.5
+  }
+}
